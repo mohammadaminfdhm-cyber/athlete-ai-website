@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 1. ATHLETE AI SETTINGS
     // ==========================================
 
-    const API_URL = "http://127.0.0.1:8000";
+    const API_URL = "https://athlete-ai-backend-z8yf.onrender.com";
 
     const body = document.body;
 
