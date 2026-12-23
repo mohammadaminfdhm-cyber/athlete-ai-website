@@ -45,6 +45,7 @@
   <nav id="navigation">
     <a class="nav-link active" href="#home">خانه</a>
     <a class="nav-link" href="#tracking">مدل سه‌بعدی</a>
+    <a class="nav-link" href="#height">اندازه‌گیری قد</a>
     <a class="nav-link" href="#analysis">تحلیل ویدئو</a>
     <a class="nav-link" href="#reports">گزارش‌ها</a>
   </nav>
@@ -352,12 +353,68 @@
 
   </section>
 
+  <section class="wrap section" id="height">
+
+    <div class="section-title">
+      <div>
+        <div class="eyebrow">02 / SMART HEIGHT</div>
+        <h2>اندازه‌گیری <em>هوشمند قد</em></h2>
+        <p>دوربین گوشی را ثابت کن و روبه‌روی آن بایست تا سیستم کامل‌بودن بدن در کادر را بررسی کند.</p>
+      </div>
+      <div class="section-index">CAMERA / 01</div>
+    </div>
+
+    <div class="height-layout">
+      <article class="height-camera-card">
+        <div class="height-camera-top">
+          <div><span class="live-dot"></span><b>نمای زنده دوربین</b></div>
+          <small id="heightCameraState">دوربین خاموش است</small>
+        </div>
+
+        <div class="height-camera-stage" id="heightCameraStage">
+          <video id="heightCamera" autoplay muted playsinline></video>
+          <canvas id="heightOverlay"></canvas>
+          <div class="height-camera-placeholder" id="heightCameraPlaceholder">
+            <span>⌖</span>
+            <b>آماده شروع اندازه‌گیری</b>
+            <small>برای فعال‌کردن دوربین، دکمه شروع را بزن.</small>
+          </div>
+          <div class="height-frame-guide" aria-hidden="true"></div>
+        </div>
+
+        <div class="height-actions">
+          <button class="button button-primary" id="startHeightCamera" type="button">فعال‌کردن دوربین</button>
+          <button class="button button-quiet" id="stopHeightCamera" type="button" disabled>خاموش‌کردن دوربین</button>
+        </div>
+        <div class="height-status" id="heightStatus" role="status" aria-live="polite">برای شروع، دوربین را فعال کن.</div>
+      </article>
+
+      <aside class="height-guide-card">
+        <div class="height-guide-icon">↕</div>
+        <h3>راهنمای قرارگیری</h3>
+        <ul>
+          <li>گوشی را روی پایه ثابت و در حالت عمودی قرار بده.</li>
+          <li>از دوربین پشت گوشی استفاده کن و لنز را روبه‌روی شخص بگذار.</li>
+          <li>تمام بدن، از بالای سر تا کف پا، داخل کادر باشد.</li>
+          <li>نور کافی باشد و پس‌زمینه تا حد امکان ساده انتخاب شود.</li>
+          <li>برای بررسی بهتر، لباس و پس‌زمینه تضاد رنگی داشته باشند.</li>
+        </ul>
+        <div class="height-result-box">
+          <small>وضعیت تشخیص بدن</small>
+          <strong id="heightPoseResult">در انتظار دوربین</strong>
+          <p>در این مرحله فقط دوربین و تشخیص کامل‌بودن بدن آزمایش می‌شود؛ قد هنوز محاسبه نمی‌شود.</p>
+        </div>
+      </aside>
+    </div>
+
+  </section>
+
   <section class="wrap section" id="analysis">
 
     <div class="section-title">
 
       <div>
-        <div class="eyebrow">02 / VIDEO ANALYSIS</div>
+        <div class="eyebrow">03 / VIDEO ANALYSIS</div>
         <h2>تحلیل <em>ویدئوی ورزشی</em></h2>
         <p>ویدئو را انتخاب کن تا برای پردازش به سرور Python ارسال شود.</p>
       </div>
