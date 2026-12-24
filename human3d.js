@@ -333,25 +333,33 @@ function startHumanEngine() {
     }
 
     const scaleInput = $("modelScale");
+    const scaleValue = $("scaleValue");
+
+    // The slider is in percent (75 to 125), the model scale is a factor.
+    function applyScale(percent) {
+        const scale = percent / 100;
+        body.scale.setScalar(scale);
+        joints.scale.setScalar(scale);
+        bones.scale.setScalar(scale);
+        if (scaleValue) scaleValue.textContent = percent + "%";
+    }
 
     if (scaleInput) {
         scaleInput.addEventListener("input", () => {
-            const scale = Number(scaleInput.value);
-            if (Number.isFinite(scale)) {
-                body.scale.setScalar(scale);
-                joints.scale.setScalar(scale);
-                bones.scale.setScalar(scale);
-            }
+            const percent = Number(scaleInput.value);
+            if (Number.isFinite(percent)) applyScale(percent);
         });
     }
 
     const glowInput = $("glowLevel");
+    const glowValue = $("glowValue");
 
     if (glowInput) {
         glowInput.addEventListener("input", () => {
             const glow = Number(glowInput.value) / 100;
             jointMaterial.emissiveIntensity = glow * 2;
             fillLight.intensity = 5 + glow * 30;
+            if (glowValue) glowValue.textContent = glowInput.value + "%";
         });
     }
 
@@ -370,6 +378,14 @@ function startHumanEngine() {
 
         controls.target.set(0, 3.15, 0);
         controls.update();
+
+        document.querySelectorAll("[data-view]").forEach(button => {
+            button.classList.toggle("selected", button.dataset.view === view);
+        });
+
+        const viewNames = { front: "روبه‌رو", side: "پهلو", back: "پشت" };
+        const mode = $("cameraMode");
+        if (mode) mode.textContent = viewNames[view] || view;
     }
 
     document.querySelectorAll("[data-view]").forEach(button => {
@@ -384,15 +400,16 @@ function startHumanEngine() {
 
     if (resetButton) {
         resetButton.addEventListener("click", () => {
-            camera.position.set(0, 3.2, 10);
-            controls.target.set(0, 3.15, 0);
-            controls.update();
+            setView("front");
 
-            body.scale.setScalar(1);
-            joints.scale.setScalar(1);
-            bones.scale.setScalar(1);
+            applyScale(100);
 
-            if (scaleInput) scaleInput.value = 1;
+            if (scaleInput) scaleInput.value = 100;
+
+            if (glowInput) {
+                glowInput.value = 70;
+                glowInput.dispatchEvent(new Event("input"));
+            }
         });
     }
 
@@ -421,13 +438,13 @@ function startHumanEngine() {
     }
 
     if (stateElement) {
-        stateElement.textContent = "READY";
+        stateElement.textContent = "آماده";
     }
 
     const cameraMode = $("cameraMode");
 
     if (cameraMode) {
-        cameraMode.textContent = "3D ORBIT";
+        cameraMode.textContent = "روبه‌رو";
     }
 
     /* RESPONSIVE SIZE */

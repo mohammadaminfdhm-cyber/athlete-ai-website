@@ -37,13 +37,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 navigation.classList.contains("active");
 
             menuButton.textContent = isOpen ? "×" : "☰";
+            menuButton.setAttribute("aria-expanded", String(isOpen));
         });
+    }
 
+    function closeMenu() {
+        if (!menuButton || !navigation) {
+            return;
+        }
+        navigation.classList.remove("open", "active");
+        menuButton.textContent = "☰";
+        menuButton.setAttribute("aria-expanded", "false");
+    }
+
+    if (navigation) {
         navigation.querySelectorAll("a").forEach(link => {
-            link.addEventListener("click", function () {
-                navigation.classList.remove("open", "active");
-                menuButton.textContent = "☰";
-            });
+            link.addEventListener("click", closeMenu);
         });
     }
 
@@ -64,6 +73,8 @@ document.addEventListener("DOMContentLoaded", function () {
         themeButton.addEventListener("click", function () {
 
             body.classList.toggle("light-theme");
+
+            applyChartTheme();
 
             try {
                 localStorage.setItem(
@@ -161,25 +172,57 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const chartCanvas = document.getElementById("movementChart");
 
+    // Chart colors follow the current theme
+    function cssVar(name) {
+        return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+
+    function applyChartTheme() {
+
+        if (!movementChart) {
+            return;
+        }
+
+        const green = cssVar("--green");
+        const muted = cssVar("--muted");
+        const line = cssVar("--line");
+        const dataset = movementChart.data.datasets[0];
+
+        dataset.borderColor = green;
+        dataset.pointBackgroundColor = green;
+        dataset.backgroundColor = green + "1f";
+
+        movementChart.options.plugins.legend.labels.color = muted;
+
+        ["x", "y"].forEach(axis => {
+            const scale = movementChart.options.scales[axis];
+            scale.ticks.color = muted;
+            scale.grid.color = line;
+            if (scale.title) {
+                scale.title.color = muted;
+            }
+        });
+
+        movementChart.update();
+    }
+
     if (chartCanvas && window.Chart) {
+
+        Chart.defaults.font.family = "Vazirmatn, sans-serif";
+        Chart.defaults.font.size = 13;
 
         movementChart = new Chart(chartCanvas, {
 
             type: "line",
 
             data: {
-                labels: [
-                    "شروع",
-                    "مرحله ۱",
-                    "مرحله ۲",
-                    "مرحله ۳",
-                    "مرحله ۴",
-                    "پایان"
-                ],
+                labels: [],
 
                 datasets: [{
                     label: "زاویه زانو",
-                    data: [110, 95, 80, 65, 85, 105],
+                    data: [],
+                    borderColor: "#5af0bb",
+                    backgroundColor: "rgba(90,240,187,0.12)",
                     borderWidth: 3,
                     tension: 0.35,
                     pointRadius: 4,
@@ -194,12 +237,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 plugins: {
                     legend: {
                         display: true,
-                        rtl: true
+                        rtl: true,
+                        labels: {}
                     }
                 },
 
                 scales: {
+                    x: {
+                        ticks: {},
+                        grid: {}
+                    },
                     y: {
+                        ticks: {},
+                        grid: {},
+                        min: 0,
+                        max: 180,
                         title: {
                             display: true,
                             text: "زاویه بر حسب درجه"
@@ -208,6 +260,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             }
         });
+
+        applyChartTheme();
     }
 
     // ==========================================
@@ -228,32 +282,29 @@ document.addEventListener("DOMContentLoaded", function () {
         const controls = document.createElement("div");
 
         controls.style.marginTop = "18px";
+        controls.style.textAlign = "right";
 
         controls.innerHTML = `
-            <label style="display:block;margin-bottom:8px;font-weight:bold">
+            <label for="movementLabel" class="field-label">
                 نوع حرکت
             </label>
 
-            <select id="movementLabel"
-                style="width:100%;padding:12px;border-radius:10px;
-                border:1px solid #999;margin-bottom:12px;font-family:inherit">
-
+            <select id="movementLabel">
                 <option value="نامشخص">انتخاب نوع حرکت</option>
                 <option value="اسکوات">اسکوات</option>
                 <option value="لانج">لانج</option>
                 <option value="پرش">پرش</option>
                 <option value="حرکت ورزشی دیگر">حرکت دیگر</option>
-
             </select>
 
             <button id="analyzeButton"
-                class="primary-button full-button"
+                class="button button-primary full-button"
                 type="button">
                 شروع تحلیل هوشمند
             </button>
 
             <div id="analysisStatus"
-                style="margin-top:15px;padding:12px;border-radius:10px">
+                style="margin-top:15px;padding:12px;border-radius:10px;text-align:center">
                 در انتظار انتخاب ویدئو
             </div>
 
@@ -276,13 +327,37 @@ document.addEventListener("DOMContentLoaded", function () {
     // 7. SERVER CONNECTION
     // ==========================================
 
+    const apiStatus = document.getElementById("apiStatus");
+
+    function setApiPill(state, text) {
+
+        if (!apiStatus) return;
+
+        apiStatus.classList.remove("checking", "online", "offline");
+        apiStatus.classList.add(state);
+
+        const label = apiStatus.querySelector("b");
+
+        if (label) label.textContent = text;
+    }
+
     async function checkServer() {
+
+        setApiPill("checking", "در حال بررسی اتصال");
 
         if (!analysisStatus) return;
 
         try {
 
-            const response = await fetch(API_URL + "/api/status");
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 60000);
+
+            const response = await fetch(
+                API_URL + "/api/status",
+                { signal: controller.signal }
+            );
+
+            clearTimeout(timer);
 
             if (!response.ok) {
                 throw new Error("سرور پاسخ مناسب نداد.");
@@ -290,27 +365,33 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const data = await response.json();
 
-            if (data.success && data.engine && data.model) {
+            const online = data.success === true || data.status === "online";
+
+            if (online && data.engine && data.model) {
 
                 analysisStatus.textContent =
                     "اتصال به Python برقرار است. موتور و مدل آماده‌اند.";
 
-                analysisStatus.style.background = "#d9fbe5";
-                analysisStatus.style.color = "#126b38";
+                setApiPill("online", "سرور تحلیل متصل است");
+
+                analysisStatus.className = "status-ok";
 
             } else {
 
                 analysisStatus.textContent =
                     "سرور روشن است، اما موتور یا مدل آماده نیست.";
+
+                setApiPill("offline", "مدل سرور آماده نیست");
             }
 
         } catch (error) {
 
             analysisStatus.textContent =
-                "اتصال به Python برقرار نیست. سرور را بررسی کن.";
+                "اتصال به سرور تحلیل برقرار نیست. تحلیل ویدئو فعلاً در دسترس نیست؛ بخش اندازه‌گیری قد بدون سرور کار می‌کند.";
 
-            analysisStatus.style.background = "#ffe4e4";
-            analysisStatus.style.color = "#a32020";
+            setApiPill("offline", "سرور تحلیل در دسترس نیست");
+
+            analysisStatus.className = "status-error";
         }
     }
 
@@ -389,13 +470,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (selectedVideo.size > 200 * 1024 * 1024) {
                 analysisStatus.textContent =
-                    "حجم ویدئو نباید بیشتر از ۲۰۰ مگابایت باشد.";
+                    "حجم ویدئو نباید بیشتر از 200 مگابایت باشد.";
                 return;
             }
 
             const formData = new FormData();
 
-            formData.append("video", selectedVideo);
+            // The server expects the upload in a field named "file".
+            formData.append("file", selectedVideo);
 
             formData.append(
                 "movement_label",
@@ -420,33 +502,48 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 );
 
-                const data = await response.json();
+                let data = {};
+
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    data = {};
+                }
 
                 if (!response.ok) {
+
+                    let detail = data.detail;
+
+                    if (Array.isArray(detail)) {
+                        detail = detail.map(item => item.msg || "").join(" ");
+                    }
+
                     throw new Error(
-                        data.detail || "تحلیل ویدئو ناموفق بود."
+                        typeof detail === "string" && detail
+                            ? detail
+                            : "تحلیل ویدئو ناموفق بود (کد " + response.status + ")."
                     );
                 }
 
-                if (!data.success) {
+                if (data.success === false) {
                     throw new Error("تحلیل با موفقیت انجام نشد.");
                 }
 
                 analysisStatus.textContent =
                     "تحلیل ویدئو با موفقیت انجام شد!";
 
-                analysisStatus.style.background = "#d9fbe5";
-                analysisStatus.style.color = "#126b38";
+                analysisStatus.className = "status-ok";
 
                 showResults(data);
 
             } catch (error) {
 
                 analysisStatus.textContent =
-                    "خطا: " + error.message;
+                    error.message.startsWith("خطا")
+                        ? error.message
+                        : "خطا: " + error.message;
 
-                analysisStatus.style.background = "#ffe4e4";
-                analysisStatus.style.color = "#a32020";
+                analysisStatus.className = "status-error";
 
             } finally {
 
@@ -468,14 +565,19 @@ document.addEventListener("DOMContentLoaded", function () {
         heading.textContent = "گزارش تحلیل واقعی";
         analysisResult.appendChild(heading);
 
-        const info = document.createElement("p");
+        if (data.frames != null) {
 
-        info.textContent =
-            "تعداد فریم‌های پردازش‌شده: " + data.frames;
+            const info = document.createElement("p");
 
-        analysisResult.appendChild(info);
+            info.textContent =
+                "تعداد فریم‌های پردازش‌شده: " + data.frames;
+
+            analysisResult.appendChild(info);
+        }
 
         const angleNames = {
+            left_knee: "زاویه زانوی چپ",
+            right_knee: "زاویه زانوی راست",
             left_knee_angle: "زاویه زانوی چپ",
             right_knee_angle: "زاویه زانوی راست",
             left_elbow_angle: "زاویه آرنج چپ",
@@ -501,9 +603,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const card = document.createElement("div");
 
-                card.style.padding = "14px";
-                card.style.borderRadius = "12px";
-                card.style.background = "var(--soft, #eeeeee)";
+                card.className = "analysis-angle-card";
 
                 const name = document.createElement("strong");
                 name.textContent = angleNames[key] || key;
@@ -531,7 +631,7 @@ document.addEventListener("DOMContentLoaded", function () {
         ) {
 
             movementChart.data.labels = data.chart.map(
-                point => point.time + "s"
+                point => Number(point.time).toFixed(1) + "s"
             );
 
             movementChart.data.datasets[0].data =
@@ -541,6 +641,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 "زاویه زانوی چپ - داده واقعی";
 
             movementChart.update();
+
+            const chartNote = document.querySelector(".chart-note");
+            if (chartNote) {
+                chartNote.hidden = true;
+            }
         }
 
         if (data.output_video) {
@@ -643,7 +748,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let heightAnimationFrame = null;
 
     let cameraRunning = false;
-    let modelLoading = false;
+    let poseModelPromise = null;
     let photoModelLoading = false;
 
     let lastVideoTime = -1;
@@ -710,17 +815,22 @@ document.addEventListener("DOMContentLoaded", function () {
     // 13. LOAD MEDIAPIPE VIDEO MODEL
     // ==========================================
 
-    async function loadPoseModel() {
+    // Every caller shares one download of the model
+    function loadPoseModel() {
 
-        if (poseLandmarker) return poseLandmarker;
+        if (poseLandmarker) return Promise.resolve(poseLandmarker);
 
-        if (modelLoading) {
-            throw new Error("مدل در حال بارگذاری است.");
+        if (!poseModelPromise) {
+            setHeightStatus("در حال بارگذاری مدل تشخیص بدن...");
+            poseModelPromise = createPoseModel().finally(() => {
+                poseModelPromise = null;
+            });
         }
 
-        modelLoading = true;
+        return poseModelPromise;
+    }
 
-        setHeightStatus("در حال بارگذاری مدل تشخیص بدن...");
+    async function createPoseModel() {
 
         try {
 
@@ -769,23 +879,15 @@ document.addEventListener("DOMContentLoaded", function () {
                     );
             }
 
-            setHeightStatus("مدل تشخیص بدن آماده است.", "success");
-
             return poseLandmarker;
 
         } catch (error) {
 
             console.error("Pose model error:", error);
 
-            setHeightStatus(
-                "بارگذاری مدل تشخیص بدن ناموفق بود. اتصال اینترنت را بررسی کن.",
-                "error"
+            throw new Error(
+                "بارگذاری مدل تشخیص بدن ناموفق بود. اتصال اینترنت را بررسی کن."
             );
-
-            throw error;
-
-        } finally {
-            modelLoading = false;
         }
     }
 
@@ -861,6 +963,18 @@ document.addEventListener("DOMContentLoaded", function () {
     // 15. START CAMERA
     // ==========================================
 
+    // Each start gets a token; stopping the camera makes older starts give up
+    let cameraStartToken = 0;
+
+    function abandonCameraStart(stream) {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+        if (heightCamera && heightCamera.srcObject === stream) {
+            heightCamera.srcObject = null;
+        }
+    }
+
     async function startHeightCameraFunction() {
 
         if (!heightCamera || !heightOverlay) {
@@ -883,13 +997,25 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        const token = ++cameraStartToken;
+        let stream = null;
+
+        if (startHeightCamera) {
+            startHeightCamera.disabled = true;
+        }
+
         try {
 
             setHeightStatus("در حال آماده‌سازی دوربین...");
 
             await loadPoseModel();
 
-            heightStream =
+            if (token !== cameraStartToken) {
+                abandonCameraStart(stream);
+                return;
+            }
+
+            stream =
                 await navigator.mediaDevices.getUserMedia({
                     audio: false,
 
@@ -900,6 +1026,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 });
 
+            if (token !== cameraStartToken) {
+                abandonCameraStart(stream);
+                return;
+            }
+
+            heightStream = stream;
             heightCamera.srcObject = heightStream;
 
             await new Promise((resolve, reject) => {
@@ -913,13 +1045,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
             await heightCamera.play();
 
+            if (token !== cameraStartToken) {
+                abandonCameraStart(stream);
+                return;
+            }
+
             heightOverlay.width = heightCamera.videoWidth;
             heightOverlay.height = heightCamera.videoHeight;
 
-            // Keep the video and canvas coordinates aligned.
-            heightCamera.style.objectFit = "fill";
+            // Video and canvas share the same size and both use object-fit: contain,
+            // so the skeleton stays aligned without stretching the picture.
+            heightCamera.style.objectFit = "contain";
+            heightOverlay.style.objectFit = "contain";
 
             cameraRunning = true;
+
+            if (photoSelectedFile) {
+                clearUploadedPhoto();
+            }
 
             if (heightCameraPlaceholder) {
                 heightCameraPlaceholder.style.display = "none";
@@ -944,8 +1087,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } catch (error) {
 
+            if (token !== cameraStartToken) {
+                abandonCameraStart(stream);
+                return;
+            }
+
             console.error("Camera error:", error);
 
+            abandonCameraStart(stream);
             stopHeightCameraFunction();
 
             setHeightStatus(
@@ -961,6 +1110,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function stopHeightCameraFunction() {
 
+        const wasActive = cameraRunning || Boolean(heightStream) ||
+            (startHeightCamera && startHeightCamera.disabled);
+
+        cameraStartToken++;
         cameraRunning = false;
 
         if (heightAnimationFrame) {
@@ -999,6 +1152,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         lastPoseLandmarks = null;
+
+        if (heightPoseResult) {
+            heightPoseResult.textContent = "در انتظار تصویر";
+        }
+
+        if (wasActive) {
+            setHeightStatus("دوربین خاموش شد.");
+        }
     }
 
     // ==========================================
@@ -1143,7 +1304,17 @@ document.addEventListener("DOMContentLoaded", function () {
             return null;
         }
 
-        const topY = nose.y * canvas.height;
+        const leftShoulder = landmarks[11];
+        const rightShoulder = landmarks[12];
+
+        // The model has no point on top of the head, so add the nose-to-crown
+        // distance, which is about half the nose-to-shoulder distance.
+        const shoulderY =
+            (leftShoulder.y + rightShoulder.y) / 2 * canvas.height;
+
+        const noseY = nose.y * canvas.height;
+
+        const topY = noseY - (shoulderY - noseY) * 0.5;
 
         const bottomY = Math.max(
             ...candidates.map(point => point.y * canvas.height)
@@ -1256,7 +1427,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             setCalibrationStatus(
-                "نقطه اول: روی عدد ۱۵۰ متر، دقیقاً کنار زمین، کلیک کن."
+                "نقطه اول: روی عدد 150 متر، دقیقاً کنار زمین، کلیک کن."
             );
 
             setHeightStatus(
@@ -1280,18 +1451,29 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const rect = heightOverlay.getBoundingClientRect();
 
-            const scaleX = heightOverlay.width / rect.width;
-            const scaleY = heightOverlay.height / rect.height;
+            // The canvas is letterboxed by object-fit: contain.
+            const shown = Math.min(
+                rect.width / heightOverlay.width,
+                rect.height / heightOverlay.height
+            );
 
-            const x = (event.clientX - rect.left) * scaleX;
-            const y = (event.clientY - rect.top) * scaleY;
+            const offsetX = (rect.width - heightOverlay.width * shown) / 2;
+            const offsetY = (rect.height - heightOverlay.height * shown) / 2;
+
+            const x = (event.clientX - rect.left - offsetX) / shown;
+            const y = (event.clientY - rect.top - offsetY) / shown;
+
+            if (
+                x < 0 || y < 0 ||
+                x > heightOverlay.width || y > heightOverlay.height
+            ) return;
 
             calibrationPoints.push({ x, y });
 
             if (calibrationPoints.length === 1) {
 
                 setCalibrationStatus(
-                    "نقطه اول ثبت شد. حالا روی عدد ۱ متر در بالای متر کلیک کن."
+                    "نقطه اول ثبت شد. حالا روی عدد 1 متر در بالای متر کلیک کن."
                 );
 
             } else if (calibrationPoints.length === 2) {
@@ -1373,15 +1555,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let photoWrapper = null;
 
+    const photoCalibrationButton =
+        document.getElementById("photoCalibrationButton");
+
     if (heightPhotoPreview) {
 
         photoWrapper = document.createElement("div");
 
         photoWrapper.className = "height-photo-canvas-wrap";
 
-        photoWrapper.style.position = "relative";
-        photoWrapper.style.width = "100%";
-        photoWrapper.style.display = "block";
 
         heightPhotoPreview.parentNode.insertBefore(
             photoWrapper,
@@ -1408,28 +1590,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function setPhotoMessage(message, type = "") {
 
-        let messageElement = document.getElementById(
+        const messageElement = document.getElementById(
             "heightPhotoStatus"
         );
 
-        if (!messageElement && heightPhotoPreview) {
-
-            messageElement = document.createElement("div");
-
-            messageElement.id = "heightPhotoStatus";
-            messageElement.className = "height-status";
-
-            const parent = heightPhotoPreview.parentElement;
-
-            if (parent) {
-                parent.insertAdjacentElement("afterend", messageElement);
-            }
-        }
-
         if (!messageElement) return;
 
+        messageElement.hidden = false;
         messageElement.textContent = message;
-        messageElement.className = "height-status " + type;
+        messageElement.className =
+            "height-status height-photo-status " + type;
     }
 
     // ==========================================
@@ -1528,6 +1698,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             photoPoseLandmarks = result.landmarks[0];
 
+            if (photoCalibrationButton) {
+                photoCalibrationButton.disabled = false;
+            }
+
             drawPhotoCalibrationPoints();
 
             setPhotoMessage(
@@ -1621,7 +1795,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (file.size > 15 * 1024 * 1024) {
 
                 setPhotoMessage(
-                    "حجم تصویر نباید بیشتر از ۱۵ مگابایت باشد.",
+                    "حجم تصویر نباید بیشتر از 15 مگابایت باشد.",
                     "error"
                 );
 
@@ -1630,7 +1804,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            if (cameraRunning) {
+                stopHeightCameraFunction();
+            }
+
             photoSelectedFile = file;
+
+            if (clearHeightPhoto) clearHeightPhoto.disabled = false;
+
+            if (photoCalibrationButton) {
+                photoCalibrationButton.disabled = true;
+            }
 
             photoCalibrationMode = false;
             photoCalibrationPoints = [];
@@ -1650,6 +1834,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 if (heightPhotoPreview.parentElement) {
                     heightPhotoPreview.parentElement.style.display = "block";
+                }
+
+                if (heightCameraPlaceholder) {
+                    heightCameraPlaceholder.style.display = "none";
                 }
 
                 if (photoCanvas) {
@@ -1684,23 +1872,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 30. PHOTO CALIBRATION BUTTON
     // ==========================================
 
-    const photoCalibrationButton = document.createElement("button");
-
-    photoCalibrationButton.type = "button";
-    photoCalibrationButton.className = "secondary-button";
-    photoCalibrationButton.textContent = "کالیبراسیون عکس با متر";
-
-    photoCalibrationButton.style.marginTop = "12px";
-    photoCalibrationButton.style.marginLeft = "8px";
-
-    if (heightPhotoPreview && heightPhotoPreview.parentElement) {
-
-        heightPhotoPreview.parentElement.appendChild(
-            photoCalibrationButton
-        );
-    }
-
-    photoCalibrationButton.addEventListener("click", function () {
+    if (photoCalibrationButton) photoCalibrationButton.addEventListener("click", function () {
 
         if (!photoSelectedFile || !photoPoseLandmarks) {
 
@@ -1717,7 +1889,7 @@ document.addEventListener("DOMContentLoaded", function () {
         photoPixelsPerCm = null;
 
         setPhotoMessage(
-            "روی عدد ۱۵۰ متر در پایین آن کلیک کن."
+            "روی عدد 150 متر در پایین آن کلیک کن."
         );
 
         drawPhotoCalibrationPoints();
@@ -1746,7 +1918,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (photoCalibrationPoints.length === 1) {
 
                 setPhotoMessage(
-                    "نقطه اول ثبت شد. حالا روی عدد ۱ در بالای متر کلیک کن."
+                    "نقطه اول ثبت شد. حالا روی عدد 1 در بالای متر کلیک کن."
                 );
 
             } else if (photoCalibrationPoints.length === 2) {
@@ -1837,6 +2009,16 @@ document.addEventListener("DOMContentLoaded", function () {
             parent.style.display = "none";
         }
 
+        if (heightCameraPlaceholder && !cameraRunning) {
+            heightCameraPlaceholder.style.display = "flex";
+        }
+
+        if (clearHeightPhoto) clearHeightPhoto.disabled = true;
+
+        if (photoCalibrationButton) {
+            photoCalibrationButton.disabled = true;
+        }
+
         setPhotoMessage("تصویر پاک شد.");
     }
 
@@ -1878,6 +2060,45 @@ document.addEventListener("DOMContentLoaded", function () {
     if (printButton) {
         printButton.addEventListener("click", function () {
             window.print();
+        });
+    }
+
+    const downloadSummary = document.getElementById("downloadSummary");
+
+    if (downloadSummary) {
+        downloadSummary.addEventListener("click", function () {
+
+            const text = (element) =>
+                element ? element.textContent.trim() : "—";
+
+            const lines = [
+                "ATHLETE AI — خلاصه وضعیت",
+                "تاریخ: " + new Date().toLocaleString("fa-IR-u-nu-latn"),
+                "",
+                "اتصال سرور: " + text(apiStatus && apiStatus.querySelector("b")),
+                "وضعیت تحلیل ویدئو: " + text(analysisStatus),
+                "ویدئوی انتخاب‌شده: " + text(fileResult),
+                "",
+                "اندازه‌گیری قد (دوربین): " + text(heightPoseResult),
+                "اندازه‌گیری قد (عکس): " + text(document.getElementById("heightPhotoStatus")),
+                "",
+                "آخرین زاویه محاسبه‌شده: " + text(document.getElementById("angleResult"))
+            ];
+
+            const blob = new Blob(
+                ["\ufeff" + lines.join("\n")],
+                { type: "text/plain;charset=utf-8" }
+            );
+
+            const link = document.createElement("a");
+
+            link.href = URL.createObjectURL(blob);
+            link.download = "athlete-ai-summary.txt";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         });
     }
 
@@ -1935,6 +2156,99 @@ document.addEventListener("DOMContentLoaded", function () {
 
         });
     }
+
+    // ==========================================
+    // 37b. PAGES (hash routing)
+    // ==========================================
+
+    const pages = document.querySelectorAll(".page");
+    const pageLinks = document.querySelectorAll(".nav-link[data-page]");
+    const baseTitle = "ATHLETE AI";
+    const subTargets = { results: "analysis" };
+    let currentPage = null;
+
+    if ("scrollRestoration" in history) {
+        history.scrollRestoration = "manual";
+    }
+
+    function showPage(event) {
+
+        closeMenu();
+
+        const hash = location.hash.replace("#", "") || "home";
+        let pageName = subTargets[hash] || hash;
+
+        if (!document.querySelector('.page[data-page="' + pageName + '"]')) {
+            pageName = "home";
+        }
+
+        // Leaving the height page stops the camera, but keeps a chosen photo
+        const cameraBusy = cameraRunning || Boolean(heightStream) ||
+            (startHeightCamera && startHeightCamera.disabled);
+
+        if (currentPage === "height" && pageName !== "height" && cameraBusy) {
+            stopHeightCameraFunction();
+        }
+
+        pages.forEach(page => {
+            page.hidden = page.dataset.page !== pageName;
+        });
+
+        pageLinks.forEach(link => {
+            const active = link.dataset.page === pageName;
+            link.classList.toggle("active", active);
+            if (active) {
+                link.setAttribute("aria-current", "page");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+        });
+
+        const page = document.querySelector('.page[data-page="' + pageName + '"]');
+        document.title = baseTitle + " — " + (page.dataset.title || "");
+
+        if (subTargets[hash]) {
+            const target = document.getElementById(hash);
+            if (target) {
+                requestAnimationFrame(() => {
+                    target.scrollIntoView({ behavior: "instant", block: "start" });
+                });
+            }
+        } else {
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
+
+        // After a click, move focus to the new page heading for screen readers
+        if (event && event.type === "click" && currentPage !== pageName) {
+            const heading = page.querySelector("h1, h2");
+            if (heading) {
+                heading.setAttribute("tabindex", "-1");
+                heading.focus({ preventScroll: true });
+            }
+        }
+
+        currentPage = pageName;
+        updateScroll();
+    }
+
+    window.addEventListener("popstate", showPage);
+
+    // In-page links switch pages without the browser jumping to the anchor
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+        link.addEventListener("click", function (event) {
+            const href = link.getAttribute("href");
+            if (href.length < 2) {
+                return;
+            }
+            event.preventDefault();
+            if (href !== location.hash) {
+                history.pushState(null, "", href);
+            }
+            showPage(event);
+        });
+    });
+
+    showPage();
 
     // ==========================================
     // 38. CLEANUP
