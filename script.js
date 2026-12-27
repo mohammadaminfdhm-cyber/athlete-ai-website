@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     // ==========================================
@@ -307,7 +306,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 style="margin-top:15px;padding:12px;border-radius:10px;text-align:center">
                 در انتظار انتخاب ویدئو
             </div>
-
             <div id="analysisResult" style="margin-top:18px"></div>
         `;
 
@@ -768,7 +766,8 @@ document.addEventListener("DOMContentLoaded", function () {
     let photoSelectedFile = null;
     let photoPoseLandmarks = null;
 
-    const HEIGHT_REFERENCE_CM = 149;
+    // فاصله بین علامت ۱ متر و ۲ متر برابر ۱۰۰ سانتی‌متر است.
+    const HEIGHT_REFERENCE_CM = 100;
 
     // ==========================================
     // 12. HEIGHT STATUS HELPERS
@@ -1272,7 +1271,7 @@ document.addEventListener("DOMContentLoaded", function () {
             context.font = "bold 16px sans-serif";
 
             context.fillText(
-                index === 0 ? "150" : "1",
+                index === 0 ? "1" : "2",
                 point.x + 12,
                 point.y - 10
             );
@@ -1427,7 +1426,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             setCalibrationStatus(
-                "نقطه اول: روی عدد 150 متر، دقیقاً کنار زمین، کلیک کن."
+                "نقطه اول: روی علامت ۱ متر روی متر نواری کلیک کن."
             );
 
             setHeightStatus(
@@ -1473,7 +1472,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (calibrationPoints.length === 1) {
 
                 setCalibrationStatus(
-                    "نقطه اول ثبت شد. حالا روی عدد 1 متر در بالای متر کلیک کن."
+                    "نقطه اول ثبت شد. حالا روی علامت ۲ متر کلیک کن."
                 );
 
             } else if (calibrationPoints.length === 2) {
@@ -1648,7 +1647,7 @@ document.addEventListener("DOMContentLoaded", function () {
             context.font = "bold 18px sans-serif";
 
             context.fillText(
-                index === 0 ? "150" : "1",
+                index === 0 ? "1" : "2",
                 point.x + 12,
                 point.y - 10
             );
@@ -1889,7 +1888,7 @@ document.addEventListener("DOMContentLoaded", function () {
         photoPixelsPerCm = null;
 
         setPhotoMessage(
-            "روی عدد 150 متر در پایین آن کلیک کن."
+            "روی علامت ۱ متر روی متر نواری کلیک کن."
         );
 
         drawPhotoCalibrationPoints();
@@ -1918,7 +1917,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (photoCalibrationPoints.length === 1) {
 
                 setPhotoMessage(
-                    "نقطه اول ثبت شد. حالا روی عدد 1 در بالای متر کلیک کن."
+                    "نقطه اول ثبت شد. حالا روی علامت ۲ متر کلیک کن."
                 );
 
             } else if (photoCalibrationPoints.length === 2) {
