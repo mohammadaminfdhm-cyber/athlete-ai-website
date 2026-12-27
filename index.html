@@ -5,12 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090e1b">
-  <title>ATHLETE AI — Motion Intelligence</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235af0bb'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='900' text-anchor='middle' font-family='Arial' fill='%2307131d'%3EA%3C/text%3E%3C/svg%3E">
+  <title>ATHLETE AI | Motion Intelligence by Mohammad Amin Fathi Nejad</title>
+  <meta name="description" content="ATHLETE AI — an AI-powered sports motion analysis project by Mohammad Amin Fathi Nejad.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 
@@ -39,13 +39,15 @@
     </span>
   </a>
 
-  <button class="mobile-menu" id="menuButton" type="button" aria-label="منو" aria-expanded="false" aria-controls="navigation">☰</button>
+  <button class="mobile-menu" id="menuButton">☰</button>
 
   <nav id="navigation">
-    <a class="nav-link active" href="#home" data-page="home" aria-current="page">خانه</a>
-    <a class="nav-link" href="#tracking" data-page="tracking">مدل سه‌بعدی</a>
-    <a class="nav-link" href="#height" data-page="height">اندازه‌گیری قد</a>
-    <a class="nav-link" href="#analysis" data-page="analysis">تحلیل ویدئو و گزارش</a>
+    <a class="nav-link active" href="#home">خانه</a>
+    <a class="nav-link" href="#tracking">مدل سه‌بعدی</a>
+    <a class="nav-link" href="#height">اندازه‌گیری قد</a>
+    <a class="nav-link" href="#analysis">تحلیل ویدئو</a>
+    <a class="nav-link" href="#reports">گزارش‌ها</a>
+    <a class="nav-link" href="#creator">سازنده</a>
   </nav>
 
   <div class="header-actions">
@@ -53,15 +55,11 @@
       <i></i>
       <b>در حال بررسی اتصال</b>
     </span>
-    <button class="round-button" id="themeButton" type="button" aria-label="تغییر پوسته روشن و تیره">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
-    </button>
+    <button class="round-button" id="themeButton">◐</button>
   </div>
 </header>
 
-<main id="app" class="page-main">
-
-  <div class="page" id="home" data-page="home" data-title="خانه">
+<main id="home">
 
   <section class="hero wrap">
     <div class="hero-copy">
@@ -91,7 +89,7 @@
 
       <div class="hero-footnote">
         <span class="live-dot"></span>
-        برای شروع، یکی از بخش‌ها را انتخاب کن
+        محیط تحلیل آماده استفاده است
       </div>
     </div>
 
@@ -109,44 +107,42 @@
   </section>
 
   <section class="wrap dashboard-strip">
-    <a class="mini-stat" href="#tracking">
+    <article class="mini-stat">
+      <span class="stat-icon">◈</span>
+      <div>
+        <small>ENGINE</small>
+        <strong>MediaPipe + Python</strong>
+      </div>
+      <b class="stat-state">READY</b>
+    </article>
+
+    <article class="mini-stat">
       <span class="stat-icon">⌁</span>
       <div>
-        <small>مدل سه‌بعدی</small>
+        <small>3D VIEW</small>
         <strong>Interactive Human</strong>
       </div>
-      <b class="stat-state">مشاهده ←</b>
-    </a>
+      <b class="stat-state">ACTIVE</b>
+    </article>
 
-    <a class="mini-stat" href="#height">
-      <span class="stat-icon">↕</span>
-      <div>
-        <small>اندازه‌گیری قد</small>
-        <strong>Smart Height</strong>
-      </div>
-      <b class="stat-state">مشاهده ←</b>
-    </a>
-
-    <a class="mini-stat" href="#analysis">
+    <article class="mini-stat">
       <span class="stat-icon">▤</span>
       <div>
-        <small>تحلیل ویدئو · MediaPipe + Python</small>
+        <small>WORKSPACE</small>
         <strong>Video Analysis</strong>
       </div>
-      <b class="stat-state">مشاهده ←</b>
-    </a>
+      <b class="stat-state">ONLINE</b>
+    </article>
   </section>
 
-  </div>
-
-  <section class="wrap section page" id="tracking" data-page="tracking" data-title="مدل سه‌بعدی" hidden>
+  <section class="wrap section" id="tracking">
     <div class="section-title">
       <div>
         <div class="eyebrow">01 / HUMAN VISUALIZATION</div>
         <h2>آزمایشگاه <em>سه‌بعدی</em></h2>
         <p>مدل را بچرخان، بزرگ‌نمایی کن و لایه‌های نمایشی را تغییر بده.</p>
       </div>
-      <div class="section-index">01 / 03</div>
+      <div class="section-index">3D / 01</div>
     </div>
 
     <div class="lab-layout">
@@ -233,10 +229,10 @@
         <div class="viewer-topline">
           <div>
             <span class="live-dot"></span>
-            <b>ردیابی حرکت بدن</b>
-            <small>Human Motion Tracking</small>
+            <b>HUMAN MOTION TRACKING</b>
+            <small>Procedural 3D anatomy visualization</small>
           </div>
-          <span class="viewer-chip">نمایش <b>3D</b></span>
+          <span class="viewer-chip">RENDER <b>3D</b></span>
         </div>
 
         <div class="viewer-stage" id="humanViewer">
@@ -244,38 +240,51 @@
           <div class="stage-crosshair"></div>
           <div id="human3D" class="human-canvas"></div>
 
+          <div class="stage-label label-head">
+            <span>HEAD</span><b>01</b>
+          </div>
+          <div class="stage-label label-shoulder">
+            <span>SHOULDER</span><b>02</b>
+          </div>
+          <div class="stage-label label-hip">
+            <span>HIP</span><b>03</b>
+          </div>
+          <div class="stage-label label-knee">
+            <span>KNEE</span><b>04</b>
+          </div>
+
           <div class="stage-footer">
-            <span>مدل: انسان / ایستاده</span>
-            <span id="renderState">در حال بارگذاری</span>
+            <span>MODEL: HUMAN / NEUTRAL</span>
+            <span id="renderState">RENDERING</span>
           </div>
         </div>
 
         <div class="viewer-metrics">
           <div>
-            <small>نقاط مفصلی</small>
-            <b id="jointCount">—</b>
+            <small>JOINT MARKERS</small>
+            <b id="jointCount">14 POINTS</b>
           </div>
           <div>
-            <small>نمای دوربین</small>
-            <b id="cameraMode">روبه‌رو</b>
+            <small>CAMERA</small>
+            <b id="cameraMode">FRONT VIEW</b>
           </div>
           <div>
-            <small>تعامل</small>
-            <b>چرخش و زوم</b>
+            <small>INTERACTION</small>
+            <b>ORBIT + ZOOM</b>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="wrap section page" id="height" data-page="height" data-title="اندازه‌گیری قد" hidden>
+  <section class="wrap section" id="height">
     <div class="section-title">
       <div>
         <div class="eyebrow">02 / SMART HEIGHT</div>
         <h2>اندازه‌گیری <em>هوشمند قد</em></h2>
         <p>با دوربین زنده یا یک تصویر تمام‌قد، بدن را بررسی کن.</p>
       </div>
-      <div class="section-index">02 / 03</div>
+      <div class="section-index">CAMERA / 01</div>
     </div>
 
     <div class="height-layout">
@@ -309,10 +318,6 @@
           <div class="height-frame-guide" aria-hidden="true"></div>
         </div>
 
-        <div class="height-controls">
-
-        <p class="height-group-title">دوربین زنده</p>
-
         <div class="height-actions">
           <button class="button button-primary" id="startHeightCamera" type="button">
             فعال‌کردن دوربین
@@ -323,23 +328,6 @@
           </button>
         </div>
 
-        <div class="height-calibration">
-          <button class="button button-outline" id="startHeightCalibration" type="button">
-            کالیبراسیون دوربین با متر
-          </button>
-
-          <button class="button button-quiet" id="resetHeightCalibration" type="button">
-            پاک‌کردن کالیبراسیون
-          </button>
-
-          <p class="height-calibration-text">
-            <span id="heightCalibrationStatus">بعد از روشن‌کردن دوربین، این دکمه را بزن و ابتدا روی علامت 1 متر و سپس روی علامت 2 متر متر نواری کلیک کن.</span>
-            <b id="heightCalibrationResult"></b>
-          </p>
-        </div>
-
-        <p class="height-group-title">عکس</p>
-
         <div class="height-photo-upload">
           <label for="heightPhotoInput" class="button button-outline">
             انتخاب تصویر شخص
@@ -349,21 +337,12 @@
             id="heightPhotoInput"
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            class="file-input"
+            hidden
           >
 
           <p id="heightPhotoFileName">
             هنوز تصویری انتخاب نشده است.
           </p>
-
-          <button
-            class="button button-outline"
-            id="photoCalibrationButton"
-            type="button"
-            disabled
-          >
-            کالیبراسیون عکس با متر
-          </button>
 
           <button
             class="button button-quiet"
@@ -375,12 +354,8 @@
           </button>
         </div>
 
-        <div class="height-status height-photo-status" id="heightPhotoStatus" role="status" aria-live="polite" hidden></div>
-
         <div class="height-status" id="heightStatus" role="status" aria-live="polite">
           برای شروع، دوربین را فعال کن یا یک تصویر انتخاب کن.
-        </div>
-
         </div>
       </article>
 
@@ -392,7 +367,7 @@
           <li>تصویر باید تمام‌قد و از روبه‌رو باشد.</li>
           <li>بالای سر و کف پاها کاملاً دیده شوند.</li>
           <li>از عکس تار یا تصویری که شخص در آن نشسته استفاده نکن.</li>
-          <li>برای تخمین قد، یک متر نواری عمودی کنار شخص لازم است؛ برای کالیبراسیون ابتدا روی علامت 1 متر و سپس روی علامت 2 متر کلیک کن.</li>
+          <li>برای تخمین قد، یک مرجع با اندازه معلوم در همان صفحه لازم است.</li>
           <li>نور مناسب و پس‌زمینه ساده به تشخیص بهتر کمک می‌کند.</li>
         </ul>
 
@@ -408,14 +383,14 @@
     </div>
   </section>
 
-  <section class="wrap section page" id="analysis" data-page="analysis" data-title="تحلیل ویدئو و گزارش" hidden>
+  <section class="wrap section" id="analysis">
     <div class="section-title">
       <div>
         <div class="eyebrow">03 / VIDEO ANALYSIS</div>
         <h2>تحلیل <em>ویدئوی ورزشی</em></h2>
         <p>ویدئو را انتخاب کن تا برای پردازش به سرور Python ارسال شود.</p>
       </div>
-      <div class="section-index">03 / 03</div>
+      <div class="section-index">AI / 02</div>
     </div>
 
     <div class="analysis-grid">
@@ -431,7 +406,7 @@
           انتخاب فایل ویدئو
         </label>
 
-        <input type="file" id="videoInput" accept="video/*" class="file-input">
+        <input type="file" id="videoInput" accept="video/*" hidden>
 
         <div id="fileResult" class="file-result">
           هنوز فایلی انتخاب نشده است.
@@ -467,10 +442,10 @@
       </article>
     </div>
 
-    <div class="results-area" id="results">
+    <div class="results-area">
       <div class="section-title compact-title">
         <div>
-          <div class="eyebrow">RESULTS</div>
+          <div class="eyebrow">03 / RESULTS</div>
           <h2>فضای <em>نتایج</em></h2>
         </div>
       </div>
@@ -481,12 +456,12 @@
           <h3>محاسبه زاویه مفصل</h3>
 
           <div class="angle-inputs">
-            <label>نقطه A <small>(x)</small><input id="ax" type="number" value="0"></label>
-            <label>نقطه A <small>(y)</small><input id="ay" type="number" value="0"></label>
-            <label>نقطه B (رأس) <small>(x)</small><input id="bx" type="number" value="1"></label>
-            <label>نقطه B (رأس) <small>(y)</small><input id="by" type="number" value="1"></label>
-            <label>نقطه C <small>(x)</small><input id="cx" type="number" value="2"></label>
-            <label>نقطه C <small>(y)</small><input id="cy" type="number" value="0"></label>
+            <label>نقطه A<input id="ax" type="number" value="0"></label>
+            <label>نقطه B<input id="ay" type="number" value="0"></label>
+            <label>نقطه C<input id="bx" type="number" value="1"></label>
+            <label>نقطه D<input id="by" type="number" value="1"></label>
+            <label>نقطه E<input id="cx" type="number" value="2"></label>
+            <label>نقطه F<input id="cy" type="number" value="0"></label>
           </div>
 
           <button id="calculate" class="button button-primary">
@@ -500,7 +475,7 @@
         <article class="result-card chart-result">
           <small>MOVEMENT DATA</small>
           <h3>نمودار تغییرات حرکت</h3>
-          <div class="chart-box"><canvas id="movementChart"></canvas></div>
+          <canvas id="movementChart"></canvas>
           <p class="chart-note">
             نمودار پس از تحلیل و دریافت داده‌ها نمایش داده می‌شود.
           </p>
@@ -518,14 +493,33 @@
     </div>
   </section>
 
+
+  <section class="creator-section wrap" id="creator" aria-labelledby="creatorTitle">
+    <div class="creator-card">
+      <div class="creator-glow" aria-hidden="true"></div>
+      <div class="creator-monogram" aria-hidden="true">MFN<span>✦</span></div>
+      <div class="creator-copy">
+        <div class="creator-kicker"><span></span> PROJECT CREATOR</div>
+        <h2 id="creatorTitle">ساخته‌شده با علاقه به <em>ورزش و فناوری</em></h2>
+        <p>ایده‌پردازی و توسعه پروژه Athlete AI</p>
+        <div class="creator-name" dir="ltr">Mohammad Amin Fathi Nejad</div>
+        <div class="creator-role">طراح و توسعه‌دهنده پروژه</div>
+      </div>
+      <div class="creator-index" aria-hidden="true">01 <span>—</span> CREATOR</div>
+    </div>
+  </section>
+
 </main>
 
-<footer class="footer wrap">
+<footer class="footer wrap" id="reports">
   <div class="footer-brand">
     ATHLETE AI
     <span>— MOTION INTELLIGENCE</span>
   </div>
-  <p>سامانه پژوهشی تحلیل هوشمند حرکت انسان</p>
+  <div class="footer-credit">
+    <p>سامانه پژوهشی تحلیل هوشمند حرکت انسان</p>
+    <small dir="ltr">Created by Mohammad Amin Fathi Nejad</small>
+  </div>
   <span id="year"></span>
 </footer>
 
@@ -534,7 +528,6 @@
 </button>
 
 <script type="module" src="human3d.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="script.js"></script>
 
 </body>
