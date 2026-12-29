@@ -766,8 +766,11 @@ document.addEventListener("DOMContentLoaded", function () {
     let photoSelectedFile = null;
     let photoPoseLandmarks = null;
 
-    // فاصله بین علامت ۱ متر و ۲ متر برابر ۱۰۰ سانتی‌متر است.
+    // مرجع کالیبراسیون دوربین زنده؛ این مقدار را تغییر نده.
     const HEIGHT_REFERENCE_CM = 100;
+
+    // مرجع مستقل عکس: فاصله کف زمین تا علامت دیوار دقیقاً ۲۰۰ سانتی‌متر است.
+    const PHOTO_HEIGHT_REFERENCE_CM = 200;
 
     // ==========================================
     // 12. HEIGHT STATUS HELPERS
@@ -1611,21 +1614,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const context = photoCanvas.getContext("2d");
 
-        context.clearRect(
-            0,
-            0,
-            photoCanvas.width,
-            photoCanvas.height
-        );
+        context.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
 
         if (photoPoseLandmarks) {
             drawPose(photoPoseLandmarks, photoCanvas);
         }
 
+        const labels = [
+            "۱: کف زمین زیر علامت",
+            "۲: علامت ۲ متر",
+            "۳: بالای سر",
+            "۴: زیر کف پا"
+        ];
+
+        const colors = ["#ffbd59", "#62c9ff", "#5af0bb", "#ff6b81"];
+
         photoCalibrationPoints.forEach((point, index) => {
-
             context.beginPath();
-
             context.arc(
                 point.x,
                 point.y,
@@ -1633,24 +1638,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 0,
                 Math.PI * 2
             );
-
-            context.fillStyle =
-                index === 0 ? "#ffbd59" : "#62c9ff";
-
+            context.fillStyle = colors[index];
             context.fill();
-
             context.lineWidth = 3;
             context.strokeStyle = "#ffffff";
             context.stroke();
 
             context.fillStyle = "#ffffff";
-            context.font = "bold 18px sans-serif";
-
-            context.fillText(
-                index === 0 ? "1" : "2",
-                point.x + 12,
-                point.y - 10
-            );
+            context.font = `bold ${Math.max(16, photoCanvas.width / 55)}px sans-serif`;
+            context.shadowColor = "rgba(0, 0, 0, 0.9)";
+            context.shadowBlur = 5;
+            context.fillText(labels[index], point.x + 14, point.y - 12);
+            context.shadowBlur = 0;
         });
     }
 
@@ -1704,7 +1703,7 @@ document.addEventListener("DOMContentLoaded", function () {
             drawPhotoCalibrationPoints();
 
             setPhotoMessage(
-                "بدن در عکس تشخیص داده شد. برای برآورد قد، باید متر هم در همین عکس دیده شود.",
+                "بدن تشخیص داده شد. علامت ۲ متری دیوار و کف زمین باید در عکس مشخص باشند.",
                 "success"
             );
 
@@ -1730,31 +1729,39 @@ document.addEventListener("DOMContentLoaded", function () {
     function showPhotoHeightEstimate() {
 
         if (
-            !photoPoseLandmarks ||
             !photoCanvas ||
-            !photoPixelsPerCm
-        ) return;
+            !photoPixelsPerCm ||
+            photoCalibrationPoints.length !== 4
+        ) {
+            return;
+        }
 
-        const estimate = estimateHeight(
-            photoPoseLandmarks,
-            photoCanvas,
-            photoPixelsPerCm
-        );
+        const headPoint = photoCalibrationPoints[2];
+        const footPoint = photoCalibrationPoints[3];
 
-        if (estimate === null) {
+        const pixelHeight = Math.abs(footPoint.y - headPoint.y);
 
+        if (!Number.isFinite(pixelHeight) || pixelHeight < 20) {
             setPhotoMessage(
-                "نقاط لازم برای تخمین قد به‌خوبی تشخیص داده نشدند.",
+                "فاصله انتخاب‌شده بین سر و پا معتبر نیست. دوباره نقاط را انتخاب کن.",
                 "error"
             );
+            return;
+        }
 
+        const estimate = pixelHeight / photoPixelsPerCm;
+
+        if (!Number.isFinite(estimate) || estimate < 50 || estimate > 250) {
+            setPhotoMessage(
+                "نتیجه خارج از محدوده قابل بررسی است. نقاط را دوباره با دقت انتخاب کن.",
+                "error"
+            );
             return;
         }
 
         setPhotoMessage(
-            "برآورد اولیه بر اساس نقاط تشخیص‌داده‌شده: " +
-            estimate.toFixed(1) +
-            " سانتی‌متر. این عدد اندازه‌گیری دقیق قد نیست.",
+            "قد برآوردشده: " + estimate.toFixed(1) +
+            " سانتی‌متر. این برآورد از نقاط دستی محاسبه شده و به زاویه دوربین و هم‌صفحه بودن بدن و علامت دیوار وابسته است.",
             "success"
         );
     }
@@ -1888,7 +1895,7 @@ document.addEventListener("DOMContentLoaded", function () {
         photoPixelsPerCm = null;
 
         setPhotoMessage(
-            "روی علامت ۱ متر روی متر نواری کلیک کن."
+            "نقطه اول: کف زمین را دقیقاً زیر علامت ۲ متری دیوار انتخاب کن."
         );
 
         drawPhotoCalibrationPoints();
@@ -1898,68 +1905,113 @@ document.addEventListener("DOMContentLoaded", function () {
     // 31. PHOTO CALIBRATION CLICKS
     // ==========================================
 
-    if (photoCanvas) {
+if (photoCanvas) {
 
-        photoCanvas.addEventListener("click", function (event) {
+    photoCanvas.addEventListener("click", function (event) {
 
-            if (!photoCalibrationMode) return;
+        if (!photoCalibrationMode) return;
 
-            const rect = photoCanvas.getBoundingClientRect();
+        const rect = photoCanvas.getBoundingClientRect();
 
-            const scaleX = photoCanvas.width / rect.width;
-            const scaleY = photoCanvas.height / rect.height;
+        const scaleX = photoCanvas.width / rect.width;
+        const scaleY = photoCanvas.height / rect.height;
 
-            const x = (event.clientX - rect.left) * scaleX;
-            const y = (event.clientY - rect.top) * scaleY;
+        const x = (event.clientX - rect.left) * scaleX;
+        const y = (event.clientY - rect.top) * scaleY;
 
-            photoCalibrationPoints.push({ x, y });
+        if (
+            x < 0 ||
+            y < 0 ||
+            x > photoCanvas.width ||
+            y > photoCanvas.height
+        ) {
+            return;
+        }
 
-            if (photoCalibrationPoints.length === 1) {
+        photoCalibrationPoints.push({ x, y });
 
-                setPhotoMessage(
-                    "نقطه اول ثبت شد. حالا روی علامت ۲ متر کلیک کن."
-                );
+        const pointCount = photoCalibrationPoints.length;
 
-            } else if (photoCalibrationPoints.length === 2) {
+        if (pointCount === 1) {
 
+            setPhotoMessage(
+                "نقطه اول ثبت شد. حالا روی علامت دقیق ۲ متر کلیک کن."
+            );
+
+        } else if (pointCount === 2) {
+
+            const floorPoint = photoCalibrationPoints[0];
+            const markPoint = photoCalibrationPoints[1];
+
+            const verticalDistance = Math.abs(
+                markPoint.y - floorPoint.y
+            );
+
+            const horizontalDistance = Math.abs(
+                markPoint.x - floorPoint.x
+            );
+
+            if (
+                verticalDistance < 20 ||
+                horizontalDistance > verticalDistance * 0.25
+            ) {
+
+                photoCalibrationPoints = [];
                 photoCalibrationMode = false;
 
-                const distance = Math.hypot(
-                    photoCalibrationPoints[1].x -
-                    photoCalibrationPoints[0].x,
-
-                    photoCalibrationPoints[1].y -
-                    photoCalibrationPoints[0].y
+                setPhotoMessage(
+                    "دو نقطه مرجع باید تقریباً روی یک خط عمودی باشند. دوباره شروع کن.",
+                    "error"
                 );
-
-                if (distance < 20) {
-
-                    photoCalibrationPoints = [];
-
-                    setPhotoMessage(
-                        "فاصله دو نقطه کافی نیست. دوباره تلاش کن.",
-                        "error"
-                    );
-
-                    drawPhotoCalibrationPoints();
-
-                    return;
-                }
-
-                photoPixelsPerCm =
-                    distance / HEIGHT_REFERENCE_CM;
 
                 drawPhotoCalibrationPoints();
 
+                return;
+            }
+
+            photoPixelsPerCm =
+                verticalDistance / PHOTO_HEIGHT_REFERENCE_CM;
+
+            setPhotoMessage(
+                "مقیاس ۲۰۰ سانتی‌متری ثبت شد. حالا بالاترین قسمت سر را انتخاب کن."
+            );
+
+        } else if (pointCount === 3) {
+
+            setPhotoMessage(
+                "نقطه سر ثبت شد. حالا پایین‌ترین قسمت کف پا را انتخاب کن."
+            );
+
+        } else if (pointCount === 4) {
+
+            photoCalibrationMode = false;
+
+            const headPoint = photoCalibrationPoints[2];
+            const footPoint = photoCalibrationPoints[3];
+
+            if (footPoint.y <= headPoint.y) {
+
+                photoCalibrationPoints = [];
+                photoPixelsPerCm = null;
+
                 setPhotoMessage(
-                    "مقیاس اولیه عکس ثبت شد. در حال محاسبه برآورد...",
-                    "success"
+                    "ترتیب انتخاب سر و پا اشتباه است. دوباره شروع کن.",
+                    "error"
                 );
 
-                showPhotoHeightEstimate();
+                drawPhotoCalibrationPoints();
+
+                return;
             }
-        });
-    }
+
+            drawPhotoCalibrationPoints();
+
+            showPhotoHeightEstimate();
+        }
+
+        drawPhotoCalibrationPoints();
+    });
+}
 
     // ==========================================
     // 32. CLEAR PHOTO
