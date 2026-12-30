@@ -5167,3 +5167,33 @@ body.light-theme .footer {
     animation: none !important;
   }
 }
+
+
+/* Four-point photo calibration controls and measurement feedback */
+.height-photo-upload #undoPhotoPointButton,
+.height-photo-upload #resetPhotoPointsButton {
+  min-height: 42px;
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+.height-photo-upload #undoPhotoPointButton:disabled,
+.height-photo-upload #resetPhotoPointsButton:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+.height-photo-status.warning {
+  border-color: rgba(255, 189, 89, .42);
+  background: rgba(255, 189, 89, .09);
+  color: var(--text);
+}
+.height-photo-canvas-wrap canvas {
+  touch-action: manipulation;
+}
+@media (max-width: 640px) {
+  .height-photo-upload #photoCalibrationButton,
+  .height-photo-upload #undoPhotoPointButton,
+  .height-photo-upload #resetPhotoPointsButton,
+  .height-photo-upload #clearHeightPhoto {
+    width: 100%;
+  }
+}

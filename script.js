@@ -1560,6 +1560,22 @@ document.addEventListener("DOMContentLoaded", function () {
     const photoCalibrationButton =
         document.getElementById("photoCalibrationButton");
 
+    const undoPhotoPointButton =
+        document.getElementById("undoPhotoPointButton");
+
+    const resetPhotoPointsButton =
+        document.getElementById("resetPhotoPointsButton");
+
+    function updatePhotoPointControls() {
+        const hasPoints = photoCalibrationPoints.length > 0;
+        if (undoPhotoPointButton) {
+            undoPhotoPointButton.disabled = !hasPoints;
+        }
+        if (resetPhotoPointsButton) {
+            resetPhotoPointsButton.disabled = !photoSelectedFile || !hasPoints;
+        }
+    }
+
     if (heightPhotoPreview) {
 
         photoWrapper = document.createElement("div");
@@ -1621,13 +1637,29 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const labels = [
-            "۱: کف زمین زیر علامت",
-            "۲: علامت ۲ متر",
+            "۱: پایین مرجع",
+            "۲: بالای مرجع ۲ متر",
             "۳: بالای سر",
-            "۴: زیر کف پا"
+            "۴: کف پا"
         ];
 
         const colors = ["#ffbd59", "#62c9ff", "#5af0bb", "#ff6b81"];
+
+        // Draw the two measured segments so the selected geometry is visible.
+        const drawSegment = (first, second, color) => {
+            if (!first || !second) return;
+            context.beginPath();
+            context.moveTo(first.x, first.y);
+            context.lineTo(second.x, second.y);
+            context.strokeStyle = color;
+            context.lineWidth = Math.max(3, photoCanvas.width / 450);
+            context.setLineDash([12, 8]);
+            context.stroke();
+            context.setLineDash([]);
+        };
+
+        drawSegment(photoCalibrationPoints[0], photoCalibrationPoints[1], "#62c9ff");
+        drawSegment(photoCalibrationPoints[2], photoCalibrationPoints[3], "#5af0bb");
 
         photoCalibrationPoints.forEach((point, index) => {
             context.beginPath();
@@ -1700,6 +1732,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 photoCalibrationButton.disabled = false;
             }
 
+            updatePhotoPointControls();
             drawPhotoCalibrationPoints();
 
             setPhotoMessage(
@@ -1736,33 +1769,76 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        const floorPoint = photoCalibrationPoints[0];
+        const markPoint = photoCalibrationPoints[1];
         const headPoint = photoCalibrationPoints[2];
         const footPoint = photoCalibrationPoints[3];
 
-        const pixelHeight = Math.abs(footPoint.y - headPoint.y);
+        // Project the head-to-foot vector onto the calibrated reference axis.
+        // This compensates for a slightly rotated image.
+        const referenceX = markPoint.x - floorPoint.x;
+        const referenceY = markPoint.y - floorPoint.y;
+        const referenceLength = Math.hypot(referenceX, referenceY);
 
-        if (!Number.isFinite(pixelHeight) || pixelHeight < 20) {
+        const bodyX = footPoint.x - headPoint.x;
+        const bodyY = footPoint.y - headPoint.y;
+        const bodyLength = Math.hypot(bodyX, bodyY);
+
+        if (
+            !Number.isFinite(referenceLength) ||
+            !Number.isFinite(bodyLength) ||
+            referenceLength < 20 ||
+            bodyLength < 20
+        ) {
             setPhotoMessage(
-                "فاصله انتخاب‌شده بین سر و پا معتبر نیست. دوباره نقاط را انتخاب کن.",
+                "فاصله نقاط مرجع یا بدن معتبر نیست. نقاط را دوباره بررسی کن.",
                 "error"
             );
             return;
         }
 
-        const estimate = pixelHeight / photoPixelsPerCm;
+        const projectedBodyPixels = Math.abs(
+            (bodyX * referenceX + bodyY * referenceY) / referenceLength
+        );
+        const estimate = projectedBodyPixels / photoPixelsPerCm;
 
-        if (!Number.isFinite(estimate) || estimate < 50 || estimate > 250) {
+        const cosine = Math.min(
+            1,
+            Math.abs((bodyX * referenceX + bodyY * referenceY) /
+                (bodyLength * referenceLength))
+        );
+        const alignmentAngle = Math.acos(cosine) * 180 / Math.PI;
+
+        if (
+            !Number.isFinite(estimate) ||
+            estimate < 50 ||
+            estimate > 250
+        ) {
             setPhotoMessage(
-                "نتیجه خارج از محدوده قابل بررسی است. نقاط را دوباره با دقت انتخاب کن.",
+                "نتیجه خارج از محدوده قابل بررسی است. محل چهار نقطه و مرجع ۲۰۰ سانتی‌متری را بررسی کن.",
                 "error"
             );
             return;
         }
+
+        const qualityText = alignmentAngle <= 8
+            ? "هم‌راستایی خوب"
+            : alignmentAngle <= 18
+                ? "هم‌راستایی متوسط؛ نقاط را بازبینی کن"
+                : "هم‌راستایی ضعیف؛ عکس یا نقاط نیاز به اصلاح دارند";
+
+        const qualityLabel = alignmentAngle <= 8
+            ? "کیفیت هندسی: خوب"
+            : alignmentAngle <= 18
+                ? "کیفیت هندسی: متوسط"
+                : "کیفیت هندسی: نیازمند بازبینی";
 
         setPhotoMessage(
             "قد برآوردشده: " + estimate.toFixed(1) +
-            " سانتی‌متر. این برآورد از نقاط دستی محاسبه شده و به زاویه دوربین و هم‌صفحه بودن بدن و علامت دیوار وابسته است.",
-            "success"
+            " سانتی‌متر (" + (estimate / 100).toFixed(3) + " متر). " +
+            qualityLabel + " — " + qualityText +
+            ". دقت نهایی به هم‌صفحه بودن بدن و مرجع، زاویه دوربین و انتخاب درست نقاط وابسته است.",
+            alignmentAngle <= 18 ? "success" : "warning"
         );
     }
 
@@ -1826,6 +1902,7 @@ document.addEventListener("DOMContentLoaded", function () {
             photoCalibrationPoints = [];
             photoPixelsPerCm = null;
             photoPoseLandmarks = null;
+            updatePhotoPointControls();
 
             if (heightPhotoFileName) {
                 heightPhotoFileName.textContent =
@@ -1893,6 +1970,7 @@ document.addEventListener("DOMContentLoaded", function () {
         photoCalibrationMode = true;
         photoCalibrationPoints = [];
         photoPixelsPerCm = null;
+        updatePhotoPointControls();
 
         setPhotoMessage(
             "نقطه اول: کف زمین را دقیقاً زیر علامت ۲ متری دیوار انتخاب کن."
@@ -1943,17 +2021,18 @@ if (photoCanvas) {
             const floorPoint = photoCalibrationPoints[0];
             const markPoint = photoCalibrationPoints[1];
 
-            const verticalDistance = Math.abs(
+            const referenceDistance = Math.hypot(
+                markPoint.x - floorPoint.x,
                 markPoint.y - floorPoint.y
             );
 
-            const horizontalDistance = Math.abs(
-                markPoint.x - floorPoint.x
-            );
+            const verticalDistance = Math.abs(markPoint.y - floorPoint.y);
+            const horizontalDistance = Math.abs(markPoint.x - floorPoint.x);
 
             if (
-                verticalDistance < 20 ||
-                horizontalDistance > verticalDistance * 0.25
+                referenceDistance < 20 ||
+                verticalDistance < referenceDistance * 0.85 ||
+                horizontalDistance > referenceDistance * 0.35
             ) {
 
                 photoCalibrationPoints = [];
@@ -1970,7 +2049,7 @@ if (photoCanvas) {
             }
 
             photoPixelsPerCm =
-                verticalDistance / PHOTO_HEIGHT_REFERENCE_CM;
+                referenceDistance / PHOTO_HEIGHT_REFERENCE_CM;
 
             setPhotoMessage(
                 "مقیاس ۲۰۰ سانتی‌متری ثبت شد. حالا بالاترین قسمت سر را انتخاب کن."
@@ -2009,9 +2088,48 @@ if (photoCanvas) {
             showPhotoHeightEstimate();
         }
 
+        updatePhotoPointControls();
         drawPhotoCalibrationPoints();
     });
 }
+
+    if (undoPhotoPointButton) {
+        undoPhotoPointButton.addEventListener("click", function () {
+            if (!photoCalibrationPoints.length) return;
+
+            photoCalibrationPoints.pop();
+            photoPixelsPerCm = null;
+            photoCalibrationMode = true;
+
+            updatePhotoPointControls();
+            drawPhotoCalibrationPoints();
+
+            const nextStep = [
+                "نقطه اول: پایین مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
+                "نقطه دوم: بالای مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
+                "نقطه سوم: بالاترین قسمت سر را انتخاب کن.",
+                "نقطه چهارم: پایین‌ترین قسمت کف پا را انتخاب کن."
+            ];
+
+            setPhotoMessage(nextStep[photoCalibrationPoints.length]);
+        });
+    }
+
+    if (resetPhotoPointsButton) {
+        resetPhotoPointsButton.addEventListener("click", function () {
+            if (!photoSelectedFile || !photoPoseLandmarks) return;
+
+            photoCalibrationPoints = [];
+            photoPixelsPerCm = null;
+            photoCalibrationMode = true;
+
+            updatePhotoPointControls();
+            drawPhotoCalibrationPoints();
+            setPhotoMessage(
+                "انتخاب نقاط از ابتدا آغاز شد. ابتدا پایین مرجع ۲۰۰ سانتی‌متری را انتخاب کن."
+            );
+        });
+    }
 
     // ==========================================
     // 32. CLEAR PHOTO
@@ -2025,6 +2143,7 @@ if (photoCanvas) {
         photoCalibrationMode = false;
         photoCalibrationPoints = [];
         photoPixelsPerCm = null;
+        updatePhotoPointControls();
 
         if (heightPhotoInput) {
             heightPhotoInput.value = "";
