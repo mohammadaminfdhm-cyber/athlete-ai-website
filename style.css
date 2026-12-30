@@ -5256,3 +5256,83 @@ body.light-theme .footer {
     max-height: calc(100vh - 330px) !important;
   }
 }
+
+/* Independent scrolling for the height-measurement controls.
+   Keep the preview visible while the user scrolls through calibration actions. */
+@media (min-width: 761px) {
+  .height-camera-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(290px, .85fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: min(760px, calc(100vh - 160px));
+    min-height: 500px;
+    overflow: hidden;
+  }
+
+  .height-camera-top {
+    grid-column: 1 / -1;
+  }
+
+  .height-camera-stage {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+    height: 100%;
+    margin-top: 12px;
+    overflow: auto;
+  }
+
+  .height-controls {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(98, 201, 255, .5) rgba(98, 201, 255, .06);
+    padding: 10px 12px 18px;
+    border-inline-start: 1px solid rgba(153, 194, 200, .12);
+  }
+
+  .height-controls::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .height-controls::-webkit-scrollbar-track {
+    background: rgba(98, 201, 255, .05);
+    border-radius: 10px;
+  }
+
+  .height-controls::-webkit-scrollbar-thumb {
+    background: rgba(98, 201, 255, .38);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .height-controls::-webkit-scrollbar-thumb:hover {
+    background: rgba(90, 240, 187, .55);
+    background-clip: padding-box;
+  }
+}
+
+@media (max-width: 760px) {
+  .height-camera-card {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+
+  .height-controls {
+    max-height: 55vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(98, 201, 255, .5) rgba(98, 201, 255, .06);
+    padding: 12px 4px 18px;
+  }
+}
