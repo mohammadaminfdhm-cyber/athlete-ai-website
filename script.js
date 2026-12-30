@@ -693,6 +693,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
 
     const heightCamera = document.getElementById("heightCamera");
+    const heightCameraStage = document.getElementById("heightCameraStage");
     const heightOverlay = document.getElementById("heightOverlay");
 
     const startHeightCamera =
@@ -1913,6 +1914,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             heightPhotoPreview.onload = function () {
 
+                if (heightCameraStage) {
+                    heightCameraStage.classList.add("photo-mode");
+                }
+
                 heightPhotoPreview.style.display = "block";
 
                 if (heightPhotoPreview.parentElement) {
@@ -2136,6 +2141,10 @@ if (photoCanvas) {
     // ==========================================
 
     function clearUploadedPhoto() {
+
+        if (heightCameraStage) {
+            heightCameraStage.classList.remove("photo-mode");
+        }
 
         photoSelectedFile = null;
         photoPoseLandmarks = null;

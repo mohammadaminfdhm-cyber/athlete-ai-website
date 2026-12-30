@@ -5197,3 +5197,62 @@ body.light-theme .footer {
     width: 100%;
   }
 }
+
+
+/* Photo measurement: expand the stage to the full fitted image height.
+   This prevents the lower part of a portrait photo (feet) from being clipped. */
+.height-camera-stage.photo-mode {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  padding: 12px;
+  overflow: visible;
+  container-type: normal;
+}
+
+.height-camera-stage.photo-mode .height-photo-canvas-wrap {
+  position: relative !important;
+  inset: auto !important;
+  top: auto;
+  left: auto;
+  transform: none !important;
+  flex: 0 1 auto;
+  width: max-content;
+  max-width: 100%;
+  max-height: calc(100vh - 310px);
+  line-height: 0;
+  margin: 0 auto;
+}
+
+.height-camera-stage.photo-mode .height-photo-canvas-wrap img {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: calc(100vh - 330px) !important;
+  object-fit: contain;
+}
+
+.height-camera-stage.photo-mode .height-photo-canvas-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.height-camera-stage.photo-mode .height-frame-guide {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .height-camera-stage.photo-mode .height-photo-canvas-wrap {
+    max-height: calc(100vh - 300px);
+  }
+  .height-camera-stage.photo-mode .height-photo-canvas-wrap img {
+    max-height: calc(100vh - 330px) !important;
+  }
+}
