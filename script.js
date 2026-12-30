@@ -766,6 +766,9 @@ document.addEventListener("DOMContentLoaded", function () {
     let photoCanvas = null;
     let photoSelectedFile = null;
     let photoPoseLandmarks = null;
+    let photoSegmentationData = null;
+    let photoFootSuggestion = null;
+    let photoFootPointSource = "manual";
 
     // مرجع کالیبراسیون دوربین زنده؛ این مقدار را تغییر نده.
     const HEIGHT_REFERENCE_CM = 100;
@@ -931,7 +934,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 minPoseDetectionConfidence: 0.5,
                 minPosePresenceConfidence: 0.5,
-                minTrackingConfidence: 0.5
+                minTrackingConfidence: 0.5,
+                outputSegmentationMasks: true
             };
 
             try {
@@ -1641,10 +1645,33 @@ document.addEventListener("DOMContentLoaded", function () {
             "۱: پایین مرجع",
             "۲: بالای مرجع ۲ متر",
             "۳: بالای سر",
-            "۴: تماس پاشنه با زمین"
+            "۴: تماس کف پا با زمین"
         ];
 
         const colors = ["#ffbd59", "#62c9ff", "#5af0bb", "#ff6b81"];
+
+        if (photoFootSuggestion && photoCalibrationPoints.length === 3) {
+            const suggestion = photoFootSuggestion;
+            context.beginPath();
+            context.arc(suggestion.x, suggestion.y, Math.max(18, photoCanvas.width / 65), 0, Math.PI * 2);
+            context.strokeStyle = suggestion.quality === "strong" ? "#5af0bb" : "#ffbd59";
+            context.lineWidth = Math.max(4, photoCanvas.width / 300);
+            context.setLineDash([8, 6]);
+            context.stroke();
+            context.setLineDash([]);
+            context.beginPath();
+            context.moveTo(suggestion.x - 15, suggestion.y);
+            context.lineTo(suggestion.x + 15, suggestion.y);
+            context.moveTo(suggestion.x, suggestion.y - 15);
+            context.lineTo(suggestion.x, suggestion.y + 15);
+            context.stroke();
+            context.fillStyle = "#ffffff";
+            context.font = `bold ${Math.max(16, photoCanvas.width / 60)}px sans-serif`;
+            context.shadowColor = "rgba(0, 0, 0, 0.9)";
+            context.shadowBlur = 5;
+            context.fillText("پیشنهاد هوشمند", suggestion.x + 18, suggestion.y - 18);
+            context.shadowBlur = 0;
+        }
 
         // Draw the two measured segments so the selected geometry is visible.
         const drawSegment = (first, second, color) => {
@@ -1684,6 +1711,135 @@ document.addEventListener("DOMContentLoaded", function () {
             context.fillText(labels[index], point.x + 14, point.y - 12);
             context.shadowBlur = 0;
         });
+    }
+
+    // ==========================================
+    // 26.5 HYBRID FOOT-GROUND CONTACT SUGGESTION
+    // ==========================================
+
+    function getPhotoMaskValue(normalizedX, normalizedY) {
+
+        if (!photoSegmentationData) return 0;
+
+        const { width, height, values } = photoSegmentationData;
+        const x = Math.max(0, Math.min(width - 1, Math.round(normalizedX * (width - 1))));
+        const y = Math.max(0, Math.min(height - 1, Math.round(normalizedY * (height - 1))));
+        return values[y * width + x] || 0;
+    }
+
+    function findFootSideContact(heelIndex, toeIndex, ankleIndex) {
+
+        if (!photoPoseLandmarks || !photoCanvas) return null;
+
+        const heel = photoPoseLandmarks[heelIndex];
+        const toe = photoPoseLandmarks[toeIndex];
+        const ankle = photoPoseLandmarks[ankleIndex];
+
+        if (!heel || !toe || !ankle) return null;
+
+        const visibility = Math.min(
+            heel.visibility ?? 1,
+            toe.visibility ?? 1,
+            ankle.visibility ?? 1
+        );
+
+        if (visibility < 0.35) return null;
+
+        const imageWidth = photoCanvas.width;
+        const imageHeight = photoCanvas.height;
+
+        const minX = Math.max(0, Math.min(heel.x, toe.x) - 0.018);
+        const maxX = Math.min(1, Math.max(heel.x, toe.x) + 0.018);
+        const minY = Math.max(0, Math.min(heel.y, toe.y) - 0.018);
+        const maxY = Math.min(1, Math.max(heel.y, toe.y) + 0.045);
+
+        // The segmentation mask helps locate the lower visible silhouette
+        // within the heel-to-toe region. It is not treated as ground truth.
+        if (photoSegmentationData) {
+            const mask = photoSegmentationData;
+            const x0 = Math.max(0, Math.floor(minX * (mask.width - 1)));
+            const x1 = Math.min(mask.width - 1, Math.ceil(maxX * (mask.width - 1)));
+            const y0 = Math.max(0, Math.floor(minY * (mask.height - 1)));
+            const y1 = Math.min(mask.height - 1, Math.ceil(maxY * (mask.height - 1)));
+
+            let bottomY = -1;
+            let bottomXSum = 0;
+            let bottomCount = 0;
+            let foregroundCount = 0;
+            const regionArea = Math.max(1, (x1 - x0 + 1) * (y1 - y0 + 1));
+
+            for (let y = y0; y <= y1; y++) {
+                for (let x = x0; x <= x1; x++) {
+                    const confidence = mask.values[y * mask.width + x] || 0;
+                    if (confidence < 0.52) continue;
+                    foregroundCount++;
+                    if (y > bottomY) {
+                        bottomY = y;
+                        bottomXSum = x;
+                        bottomCount = 1;
+                    } else if (y >= bottomY - 2) {
+                        bottomXSum += x;
+                        bottomCount++;
+                    }
+                }
+            }
+
+            if (bottomY >= 0 && bottomCount > 0) {
+                const normalizedX = (bottomXSum / bottomCount) / Math.max(1, mask.width - 1);
+                const normalizedY = bottomY / Math.max(1, mask.height - 1);
+                const support = foregroundCount / regionArea;
+                return {
+                    x: normalizedX * imageWidth,
+                    y: normalizedY * imageHeight,
+                    visibility,
+                    maskSupport: support,
+                    source: "segmentation",
+                    quality: visibility >= 0.65 && support >= 0.08 ? "strong" : "review"
+                };
+            }
+        }
+
+        // Safe fallback: use the lower of the heel/toe landmarks as a weak hint.
+        // The UI will still require the user to confirm or correct it.
+        const fallback = heel.y >= toe.y ? heel : toe;
+        return {
+            x: fallback.x * imageWidth,
+            y: fallback.y * imageHeight,
+            visibility,
+            maskSupport: 0,
+            source: "landmark-fallback",
+            quality: "review"
+        };
+    }
+
+    function suggestPhotoFootContact() {
+
+        const left = findFootSideContact(29, 31, 27);
+        const right = findFootSideContact(30, 32, 28);
+        const candidates = [left, right].filter(Boolean);
+
+        if (!candidates.length) return null;
+
+        if (candidates.length === 1) return candidates[0];
+
+        const verticalDifference = Math.abs(left.y - right.y) / Math.max(1, photoCanvas.height);
+        const bothReliable = left.quality === "strong" && right.quality === "strong";
+
+        if (verticalDifference <= 0.035 && bothReliable) {
+            return {
+                x: (left.x + right.x) / 2,
+                y: (left.y + right.y) / 2,
+                visibility: (left.visibility + right.visibility) / 2,
+                maskSupport: (left.maskSupport + right.maskSupport) / 2,
+                source: "segmentation-both-feet",
+                quality: "strong"
+            };
+        }
+
+        const best = (left.visibility + left.maskSupport) >= (right.visibility + right.maskSupport)
+            ? left
+            : right;
+        return { ...best, quality: "review", feetMismatch: verticalDifference > 0.035 };
     }
 
     // ==========================================
@@ -1728,6 +1884,28 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             photoPoseLandmarks = result.landmarks[0];
+
+            photoSegmentationData = null;
+            try {
+                const personMask = result.segmentationMasks && result.segmentationMasks[0];
+                if (personMask && typeof personMask.getAsFloat32Array === "function") {
+                    // Copy once: MediaPipe owns the original mask memory.
+                    const maskValues = personMask.getAsFloat32Array();
+                    if (maskValues && maskValues.length === personMask.width * personMask.height) {
+                        photoSegmentationData = {
+                            width: personMask.width,
+                            height: personMask.height,
+                            values: maskValues.slice()
+                        };
+                    }
+                }
+            } catch (maskError) {
+                console.warn("Photo segmentation mask unavailable; using pose landmarks only.", maskError);
+                photoSegmentationData = null;
+            }
+
+            photoFootSuggestion = null;
+            photoFootPointSource = "manual";
 
             if (photoCalibrationButton) {
                 photoCalibrationButton.disabled = false;
@@ -1834,12 +2012,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 ? "کیفیت هندسی: متوسط"
                 : "کیفیت هندسی: نیازمند بازبینی";
 
+        const footSourceLabel = photoFootPointSource === "ai-confirmed"
+            ? "نقطه کف پا: پیشنهاد هوشمند تأیید شد"
+            : "نقطه کف پا: انتخاب دستی";
+        const suggestionNeedsReview = photoFootPointSource === "ai-confirmed" &&
+            photoFootSuggestion && photoFootSuggestion.quality !== "strong";
+        const finalType = alignmentAngle <= 18 && !suggestionNeedsReview ? "success" : "warning";
+        const footReviewText = suggestionNeedsReview
+            ? " پیشنهاد هوشمند کیفیت کافی نداشت؛ نقطه کف پا را با تصویر دوباره بررسی کن."
+            : "";
+
         setPhotoMessage(
             "قد برآوردشده: " + estimate.toFixed(1) +
             " سانتی‌متر (" + (estimate / 100).toFixed(3) + " متر). " +
-            qualityLabel + " — " + qualityText +
-            ". برای کاهش خطای پرسپکتیو، پاشنه‌ها باید نزدیک دیوار و هم‌صفحه با مرجع باشند؛ انتخاب نوک انگشتان به‌جای محل تماس پاشنه می‌تواند نتیجه را بلندتر نشان دهد. این عدد همچنان برآورد تصویری است.",
-            alignmentAngle <= 18 ? "success" : "warning"
+            qualityLabel + " — " + qualityText + ". " + footSourceLabel + "." + footReviewText +
+            " دقت نهایی به هم‌صفحه بودن بدن و مرجع، زاویه دوربین و تماس واقعی کف پا با زمین وابسته است؛ این عدد تخمینی است.",
+            finalType
         );
     }
 
@@ -1903,6 +2091,9 @@ document.addEventListener("DOMContentLoaded", function () {
             photoCalibrationPoints = [];
             photoPixelsPerCm = null;
             photoPoseLandmarks = null;
+            photoSegmentationData = null;
+            photoFootSuggestion = null;
+            photoFootPointSource = "manual";
             updatePhotoPointControls();
 
             if (heightPhotoFileName) {
@@ -1975,6 +2166,8 @@ document.addEventListener("DOMContentLoaded", function () {
         photoCalibrationMode = true;
         photoCalibrationPoints = [];
         photoPixelsPerCm = null;
+        photoFootSuggestion = null;
+        photoFootPointSource = "manual";
         updatePhotoPointControls();
 
         setPhotoMessage(
@@ -2011,7 +2204,25 @@ if (photoCanvas) {
             return;
         }
 
-        photoCalibrationPoints.push({ x, y });
+        if (photoCalibrationPoints.length === 3 && photoFootSuggestion) {
+            const snapRadius = Math.max(34, photoCanvas.width * 0.025);
+            const distanceToSuggestion = Math.hypot(
+                x - photoFootSuggestion.x,
+                y - photoFootSuggestion.y
+            );
+            if (distanceToSuggestion <= snapRadius) {
+                photoCalibrationPoints.push({
+                    x: photoFootSuggestion.x,
+                    y: photoFootSuggestion.y
+                });
+                photoFootPointSource = "ai-confirmed";
+            } else {
+                photoCalibrationPoints.push({ x, y });
+                photoFootPointSource = "manual";
+            }
+        } else {
+            photoCalibrationPoints.push({ x, y });
+        }
 
         const pointCount = photoCalibrationPoints.length;
 
@@ -2062,9 +2273,19 @@ if (photoCanvas) {
 
         } else if (pointCount === 3) {
 
-            setPhotoMessage(
-                "نقطه سر ثبت شد. حالا محل تماس پشت پاشنه با زمین را انتخاب کن؛ نه نوک انگشتان پا."
-            );
+            photoFootSuggestion = suggestPhotoFootContact();
+
+            if (photoFootSuggestion) {
+                const suggestionMessage = photoFootSuggestion.quality === "strong"
+                    ? "پیشنهاد هوشمند آماده است. حلقه سبز محل احتمالی تماس کف پا با زمین را نشان می‌دهد؛ برای تأیید روی حلقه کلیک کن یا محل واقعی تماس را دستی انتخاب کن."
+                    : "پیشنهاد اولیه پیدا شد، اما اطمینان کافی نیست. محل تماس کف پا با زمین را بررسی کن و در صورت نیاز دستی روی تصویر انتخاب کن.";
+                setPhotoMessage(suggestionMessage, photoFootSuggestion.quality === "strong" ? "success" : "warning");
+            } else {
+                setPhotoMessage(
+                    "نقطه سر ثبت شد. سیستم نتوانست محل پا را با اطمینان پیشنهاد کند؛ محل تماس کف کفش/پا با زمین را دستی انتخاب کن، نه مچ یا نوک انگشت رو به جلو.",
+                    "warning"
+                );
+            }
 
         } else if (pointCount === 4) {
 
@@ -2079,7 +2300,7 @@ if (photoCanvas) {
                 photoPixelsPerCm = null;
 
                 setPhotoMessage(
-                    "ترتیب انتخاب سر و نقطه تماس پاشنه با زمین اشتباه است. دوباره شروع کن.",
+                    "ترتیب انتخاب سر و پا اشتباه است. دوباره شروع کن.",
                     "error"
                 );
 
@@ -2105,6 +2326,8 @@ if (photoCanvas) {
             photoCalibrationPoints.pop();
             photoPixelsPerCm = null;
             photoCalibrationMode = true;
+            photoFootPointSource = "manual";
+            if (photoCalibrationPoints.length < 3) photoFootSuggestion = null;
 
             updatePhotoPointControls();
             drawPhotoCalibrationPoints();
@@ -2113,7 +2336,7 @@ if (photoCanvas) {
                 "نقطه اول: پایین مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
                 "نقطه دوم: بالای مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
                 "نقطه سوم: بالاترین قسمت سر را انتخاب کن.",
-                "نقطه چهارم: محل تماس پشت پاشنه با زمین را انتخاب کن، نه نوک انگشتان."
+                "نقطه چهارم: محل تماس کف کفش/پا با زمین را انتخاب کن؛ نه مچ و نه نوک انگشت رو به جلو."
             ];
 
             setPhotoMessage(nextStep[photoCalibrationPoints.length]);
@@ -2127,6 +2350,8 @@ if (photoCanvas) {
             photoCalibrationPoints = [];
             photoPixelsPerCm = null;
             photoCalibrationMode = true;
+            photoFootSuggestion = null;
+            photoFootPointSource = "manual";
 
             updatePhotoPointControls();
             drawPhotoCalibrationPoints();
@@ -2152,6 +2377,9 @@ if (photoCanvas) {
         photoCalibrationMode = false;
         photoCalibrationPoints = [];
         photoPixelsPerCm = null;
+        photoSegmentationData = null;
+        photoFootSuggestion = null;
+        photoFootPointSource = "manual";
         updatePhotoPointControls();
 
         if (heightPhotoInput) {
