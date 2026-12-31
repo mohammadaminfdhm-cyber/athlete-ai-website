@@ -1717,16 +1717,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // 26.5 HYBRID FOOT-GROUND CONTACT SUGGESTION
     // ==========================================
 
-    function getPhotoMaskValue(normalizedX, normalizedY) {
-
-        if (!photoSegmentationData) return 0;
-
-        const { width, height, values } = photoSegmentationData;
-        const x = Math.max(0, Math.min(width - 1, Math.round(normalizedX * (width - 1))));
-        const y = Math.max(0, Math.min(height - 1, Math.round(normalizedY * (height - 1))));
-        return values[y * width + x] || 0;
-    }
-
     function findHeelGroundContact(heelIndex, ankleIndex) {
 
         if (!photoPoseLandmarks || !photoCanvas) return null;
@@ -1736,58 +1726,58 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!heel || !ankle) return null;
 
         const visibility = Math.min(heel.visibility ?? 1, ankle.visibility ?? 1);
-        if (visibility < 0.35) return null;
+        if (visibility < 0.55) return null;
 
         const imageWidth = photoCanvas.width;
         const imageHeight = photoCanvas.height;
 
-        // Search only around the REAR HEEL landmark, not across the whole foot.
-        // A wide heel-to-toe search can incorrectly put the marker on the toes.
-        const heelRadiusX = 0.032;
-        const minX = Math.max(0, heel.x - heelRadiusX);
-        const maxX = Math.min(1, heel.x + heelRadiusX);
-        const minY = Math.max(0, heel.y - 0.025);
-        const maxY = Math.min(1, heel.y + 0.075);
+        // MediaPipe's HEEL landmark (29/30) is the only anchor used here.
+        // Do not search for the lowest segmentation pixel: loose trousers,
+        // shadows, and the forefoot can pull that point toward the toes.
+        // Move only a small, bounded distance down from the heel landmark
+        // to estimate the visible heel-to-floor contact region.
+        const heelX = heel.x * imageWidth;
+        const heelY = heel.y * imageHeight;
+        const ankleY = ankle.y * imageHeight;
+        const downwardOffset = Math.min(
+            imageHeight * 0.018,
+            Math.max(imageHeight * 0.006, Math.abs(heelY - ankleY) * 0.22)
+        );
+        const contactX = Math.max(0, Math.min(imageWidth, heelX));
+        const contactY = Math.max(0, Math.min(imageHeight, heelY + downwardOffset));
 
+        // Segmentation is used only as a confidence check at the heel anchor;
+        // it is never allowed to move the marker to another part of the foot.
+        let maskSupport = 0;
         if (photoSegmentationData) {
-            const mask = photoSegmentationData;
-            const x0 = Math.max(0, Math.floor(minX * (mask.width - 1)));
-            const x1 = Math.min(mask.width - 1, Math.ceil(maxX * (mask.width - 1)));
-            const y0 = Math.max(0, Math.floor(minY * (mask.height - 1)));
-            const y1 = Math.min(mask.height - 1, Math.ceil(maxY * (mask.height - 1)));
-            let bottomY = -1, bottomXSum = 0, bottomCount = 0, foregroundCount = 0;
-            const regionArea = Math.max(1, (x1 - x0 + 1) * (y1 - y0 + 1));
-
-            for (let y = y0; y <= y1; y++) {
-                for (let x = x0; x <= x1; x++) {
-                    const confidence = mask.values[y * mask.width + x] || 0;
-                    if (confidence < 0.58) continue;
-                    foregroundCount++;
-                    if (y > bottomY) {
-                        bottomY = y; bottomXSum = x; bottomCount = 1;
-                    } else if (y >= bottomY - 2) {
-                        bottomXSum += x; bottomCount++;
-                    }
-                }
-            }
-
-            if (bottomY >= 0 && bottomCount > 0) {
-                const normalizedX = (bottomXSum / bottomCount) / Math.max(1, mask.width - 1);
-                const normalizedY = bottomY / Math.max(1, mask.height - 1);
-                const support = foregroundCount / regionArea;
-                return {
-                    x: normalizedX * imageWidth, y: normalizedY * imageHeight,
-                    visibility, maskSupport: support, source: "heel-segmentation",
-                    quality: visibility >= 0.65 && support >= 0.06 ? "strong" : "review"
-                };
-            }
+            const samples = [
+                [heel.x, heel.y],
+                [heel.x, Math.min(1, heel.y + 0.006)],
+                [heel.x, Math.min(1, heel.y + 0.012)]
+            ];
+            maskSupport = samples.reduce((sum, point) =>
+                sum + (getPhotoMaskValue(point[0], point[1]) >= 0.45 ? 1 : 0), 0
+            ) / samples.length;
         }
 
-        // Fallback stays on the rear heel landmark; never use Foot Index/toes.
         return {
-            x: heel.x * imageWidth, y: heel.y * imageHeight,
-            visibility, maskSupport: 0, source: "heel-landmark-fallback", quality: "review"
+            x: contactX,
+            y: contactY,
+            visibility,
+            maskSupport,
+            source: "mediapipe-rear-heel-anchor",
+            quality: visibility >= 0.75 && (!photoSegmentationData || maskSupport >= 0.34)
+                ? "strong"
+                : "review"
         };
+    }
+
+    function getPhotoMaskValue(normalizedX, normalizedY) {
+        if (!photoSegmentationData) return 0;
+        const { width, height, values } = photoSegmentationData;
+        const x = Math.max(0, Math.min(width - 1, Math.round(normalizedX * (width - 1))));
+        const y = Math.max(0, Math.min(height - 1, Math.round(normalizedY * (height - 1))));
+        return values[y * width + x] || 0;
     }
 
     function suggestPhotoFootContact() {
@@ -1797,17 +1787,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const candidates = [left, right].filter(Boolean);
 
         if (!candidates.length) return null;
-
         if (candidates.length === 1) return candidates[0];
 
         const verticalDifference = Math.abs(left.y - right.y) / Math.max(1, photoCanvas.height);
-        const bothReliable = left.quality === "strong" && right.quality === "strong";
-
-        // Select one visible heel. Averaging both heels could put the marker
-        // between the feet, where there is no real ground-contact point.
-        const best = (left.visibility + left.maskSupport) >= (right.visibility + right.maskSupport)
-            ? left
-            : right;
+        // Prefer the heel with the stronger landmark visibility. Do not average
+        // the two feet, because that can place the marker between the heels.
+        const best = left.visibility >= right.visibility ? left : right;
         return {
             ...best,
             quality: best.quality === "strong" && verticalDifference <= 0.035 ? "strong" : "review",
