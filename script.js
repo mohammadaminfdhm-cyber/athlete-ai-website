@@ -1645,7 +1645,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "۱: پایین مرجع",
             "۲: بالای مرجع ۲ متر",
             "۳: بالای سر",
-            "۴: تماس کف پا با زمین"
+            "۴: تماس پشت پاشنه با زمین"
         ];
 
         const colors = ["#ffbd59", "#62c9ff", "#5af0bb", "#ff6b81"];
@@ -1727,59 +1727,46 @@ document.addEventListener("DOMContentLoaded", function () {
         return values[y * width + x] || 0;
     }
 
-    function findFootSideContact(heelIndex, toeIndex, ankleIndex) {
+    function findHeelGroundContact(heelIndex, ankleIndex) {
 
         if (!photoPoseLandmarks || !photoCanvas) return null;
 
         const heel = photoPoseLandmarks[heelIndex];
-        const toe = photoPoseLandmarks[toeIndex];
         const ankle = photoPoseLandmarks[ankleIndex];
+        if (!heel || !ankle) return null;
 
-        if (!heel || !toe || !ankle) return null;
-
-        const visibility = Math.min(
-            heel.visibility ?? 1,
-            toe.visibility ?? 1,
-            ankle.visibility ?? 1
-        );
-
+        const visibility = Math.min(heel.visibility ?? 1, ankle.visibility ?? 1);
         if (visibility < 0.35) return null;
 
         const imageWidth = photoCanvas.width;
         const imageHeight = photoCanvas.height;
 
-        const minX = Math.max(0, Math.min(heel.x, toe.x) - 0.018);
-        const maxX = Math.min(1, Math.max(heel.x, toe.x) + 0.018);
-        const minY = Math.max(0, Math.min(heel.y, toe.y) - 0.018);
-        const maxY = Math.min(1, Math.max(heel.y, toe.y) + 0.045);
+        // Search only around the REAR HEEL landmark, not across the whole foot.
+        // A wide heel-to-toe search can incorrectly put the marker on the toes.
+        const heelRadiusX = 0.032;
+        const minX = Math.max(0, heel.x - heelRadiusX);
+        const maxX = Math.min(1, heel.x + heelRadiusX);
+        const minY = Math.max(0, heel.y - 0.025);
+        const maxY = Math.min(1, heel.y + 0.075);
 
-        // The segmentation mask helps locate the lower visible silhouette
-        // within the heel-to-toe region. It is not treated as ground truth.
         if (photoSegmentationData) {
             const mask = photoSegmentationData;
             const x0 = Math.max(0, Math.floor(minX * (mask.width - 1)));
             const x1 = Math.min(mask.width - 1, Math.ceil(maxX * (mask.width - 1)));
             const y0 = Math.max(0, Math.floor(minY * (mask.height - 1)));
             const y1 = Math.min(mask.height - 1, Math.ceil(maxY * (mask.height - 1)));
-
-            let bottomY = -1;
-            let bottomXSum = 0;
-            let bottomCount = 0;
-            let foregroundCount = 0;
+            let bottomY = -1, bottomXSum = 0, bottomCount = 0, foregroundCount = 0;
             const regionArea = Math.max(1, (x1 - x0 + 1) * (y1 - y0 + 1));
 
             for (let y = y0; y <= y1; y++) {
                 for (let x = x0; x <= x1; x++) {
                     const confidence = mask.values[y * mask.width + x] || 0;
-                    if (confidence < 0.52) continue;
+                    if (confidence < 0.58) continue;
                     foregroundCount++;
                     if (y > bottomY) {
-                        bottomY = y;
-                        bottomXSum = x;
-                        bottomCount = 1;
+                        bottomY = y; bottomXSum = x; bottomCount = 1;
                     } else if (y >= bottomY - 2) {
-                        bottomXSum += x;
-                        bottomCount++;
+                        bottomXSum += x; bottomCount++;
                     }
                 }
             }
@@ -1789,33 +1776,24 @@ document.addEventListener("DOMContentLoaded", function () {
                 const normalizedY = bottomY / Math.max(1, mask.height - 1);
                 const support = foregroundCount / regionArea;
                 return {
-                    x: normalizedX * imageWidth,
-                    y: normalizedY * imageHeight,
-                    visibility,
-                    maskSupport: support,
-                    source: "segmentation",
-                    quality: visibility >= 0.65 && support >= 0.08 ? "strong" : "review"
+                    x: normalizedX * imageWidth, y: normalizedY * imageHeight,
+                    visibility, maskSupport: support, source: "heel-segmentation",
+                    quality: visibility >= 0.65 && support >= 0.06 ? "strong" : "review"
                 };
             }
         }
 
-        // Safe fallback: use the lower of the heel/toe landmarks as a weak hint.
-        // The UI will still require the user to confirm or correct it.
-        const fallback = heel.y >= toe.y ? heel : toe;
+        // Fallback stays on the rear heel landmark; never use Foot Index/toes.
         return {
-            x: fallback.x * imageWidth,
-            y: fallback.y * imageHeight,
-            visibility,
-            maskSupport: 0,
-            source: "landmark-fallback",
-            quality: "review"
+            x: heel.x * imageWidth, y: heel.y * imageHeight,
+            visibility, maskSupport: 0, source: "heel-landmark-fallback", quality: "review"
         };
     }
 
     function suggestPhotoFootContact() {
 
-        const left = findFootSideContact(29, 31, 27);
-        const right = findFootSideContact(30, 32, 28);
+        const left = findHeelGroundContact(29, 27);
+        const right = findHeelGroundContact(30, 28);
         const candidates = [left, right].filter(Boolean);
 
         if (!candidates.length) return null;
@@ -1825,21 +1803,16 @@ document.addEventListener("DOMContentLoaded", function () {
         const verticalDifference = Math.abs(left.y - right.y) / Math.max(1, photoCanvas.height);
         const bothReliable = left.quality === "strong" && right.quality === "strong";
 
-        if (verticalDifference <= 0.035 && bothReliable) {
-            return {
-                x: (left.x + right.x) / 2,
-                y: (left.y + right.y) / 2,
-                visibility: (left.visibility + right.visibility) / 2,
-                maskSupport: (left.maskSupport + right.maskSupport) / 2,
-                source: "segmentation-both-feet",
-                quality: "strong"
-            };
-        }
-
+        // Select one visible heel. Averaging both heels could put the marker
+        // between the feet, where there is no real ground-contact point.
         const best = (left.visibility + left.maskSupport) >= (right.visibility + right.maskSupport)
             ? left
             : right;
-        return { ...best, quality: "review", feetMismatch: verticalDifference > 0.035 };
+        return {
+            ...best,
+            quality: best.quality === "strong" && verticalDifference <= 0.035 ? "strong" : "review",
+            feetMismatch: verticalDifference > 0.035
+        };
     }
 
     // ==========================================
@@ -2013,13 +1986,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 : "کیفیت هندسی: نیازمند بازبینی";
 
         const footSourceLabel = photoFootPointSource === "ai-confirmed"
-            ? "نقطه کف پا: پیشنهاد هوشمند تأیید شد"
-            : "نقطه کف پا: انتخاب دستی";
+            ? "نقطه پاشنه: پیشنهاد هوشمند تأیید شد"
+            : "نقطه پاشنه: انتخاب دستی";
         const suggestionNeedsReview = photoFootPointSource === "ai-confirmed" &&
             photoFootSuggestion && photoFootSuggestion.quality !== "strong";
         const finalType = alignmentAngle <= 18 && !suggestionNeedsReview ? "success" : "warning";
         const footReviewText = suggestionNeedsReview
-            ? " پیشنهاد هوشمند کیفیت کافی نداشت؛ نقطه کف پا را با تصویر دوباره بررسی کن."
+            ? " پیشنهاد هوشمند کیفیت کافی نداشت؛ محل تماس پشت پاشنه را با تصویر دوباره بررسی کن."
             : "";
 
         setPhotoMessage(
@@ -2277,12 +2250,12 @@ if (photoCanvas) {
 
             if (photoFootSuggestion) {
                 const suggestionMessage = photoFootSuggestion.quality === "strong"
-                    ? "پیشنهاد هوشمند آماده است. حلقه سبز محل احتمالی تماس کف پا با زمین را نشان می‌دهد؛ برای تأیید روی حلقه کلیک کن یا محل واقعی تماس را دستی انتخاب کن."
-                    : "پیشنهاد اولیه پیدا شد، اما اطمینان کافی نیست. محل تماس کف پا با زمین را بررسی کن و در صورت نیاز دستی روی تصویر انتخاب کن.";
+                    ? "پیشنهاد هوشمند آماده است. حلقه سبز محل احتمالی تماس پشت پاشنه با زمین را نشان می‌دهد؛ برای تأیید روی حلقه کلیک کن یا محل واقعی تماس را دستی انتخاب کن."
+                    : "پیشنهاد اولیه پیدا شد، اما اطمینان کافی نیست. محل تماس پشت پاشنه با زمین را بررسی کن و در صورت نیاز دستی روی تصویر انتخاب کن.";
                 setPhotoMessage(suggestionMessage, photoFootSuggestion.quality === "strong" ? "success" : "warning");
             } else {
                 setPhotoMessage(
-                    "نقطه سر ثبت شد. سیستم نتوانست محل پا را با اطمینان پیشنهاد کند؛ محل تماس کف کفش/پا با زمین را دستی انتخاب کن، نه مچ یا نوک انگشت رو به جلو.",
+                    "نقطه سر ثبت شد. سیستم نتوانست محل پا را با اطمینان پیشنهاد کند؛ محل تماس پشت پاشنه با زمین را دستی انتخاب کن؛ نه مچ پا و نه نوک انگشتان.",
                     "warning"
                 );
             }
@@ -2336,7 +2309,7 @@ if (photoCanvas) {
                 "نقطه اول: پایین مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
                 "نقطه دوم: بالای مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
                 "نقطه سوم: بالاترین قسمت سر را انتخاب کن.",
-                "نقطه چهارم: محل تماس کف کفش/پا با زمین را انتخاب کن؛ نه مچ و نه نوک انگشت رو به جلو."
+                "نقطه چهارم: محل تماس پشت پاشنه با زمین را انتخاب کن؛ نه مچ پا و نه نوک انگشتان."
             ];
 
             setPhotoMessage(nextStep[photoCalibrationPoints.length]);
