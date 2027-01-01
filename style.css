@@ -5336,3 +5336,35 @@ body.light-theme .footer {
     padding: 12px 4px 18px;
   }
 }
+
+
+/* ===== KHARAZMI RESEARCH PRESENTATION LAYER — V6 ===== */
+.research-intro{position:relative;margin-top:clamp(54px,8vw,112px);margin-bottom:clamp(64px,9vw,120px);padding:clamp(24px,4vw,54px);border:1px solid rgba(112,164,190,.19);border-radius:30px;background:linear-gradient(135deg,rgba(18,34,53,.86),rgba(8,17,30,.94));box-shadow:0 28px 90px rgba(0,0,0,.22);overflow:hidden}
+.research-intro:before{content:"";position:absolute;width:420px;height:420px;left:-180px;top:-240px;border-radius:50%;background:radial-gradient(circle,rgba(68,205,177,.13),transparent 68%);pointer-events:none}
+.research-heading{position:relative;max-width:760px;margin-bottom:32px}
+.research-heading h2{font-size:clamp(27px,4vw,44px);line-height:1.45;margin:14px 0 10px;font-weight:900;letter-spacing:-1.3px}
+.research-heading h2 em{font-style:normal;color:#63e6c1}
+.research-heading p{max-width:720px;color:var(--muted,#a9b8c9);line-height:2.05;font-size:14px}
+.research-grid{display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:14px;position:relative}
+.research-card{min-width:0;padding:24px;border:1px solid rgba(145,181,205,.16);border-radius:21px;background:rgba(255,255,255,.035);transition:transform .25s ease,border-color .25s ease,background .25s ease}
+.research-card:hover{transform:translateY(-4px);border-color:rgba(99,230,193,.42);background:rgba(255,255,255,.055)}
+.research-index{display:block;color:#6fe5c4;font:700 10px/1.5 Arial,sans-serif;letter-spacing:1.2px}
+.research-symbol{display:grid;place-items:center;width:54px;height:54px;margin:22px 0 16px;border-radius:17px;background:rgba(91,225,190,.1);border:1px solid rgba(91,225,190,.24);color:#72ebc8;font-size:32px}
+.research-card h3{font-size:17px;margin:12px 0;line-height:1.8}
+.research-card p{font-size:12px;line-height:2.1;color:var(--muted,#a9b8c9)}
+.research-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:20px}
+.research-tags span{padding:7px 9px;border-radius:8px;background:rgba(93,220,190,.08);color:#8cebd1;font:600 9px Arial,sans-serif;letter-spacing:.3px}
+.research-steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:13px;counter-reset:research}
+.research-steps li{position:relative;padding:0 36px 0 0;counter-increment:research}
+.research-steps li:before{content:"0" counter(research);position:absolute;right:0;top:2px;color:#65dfbd;font:700 11px Arial,sans-serif}
+.research-steps b,.research-steps small{display:block}.research-steps b{font-size:12px}.research-steps small{font-size:10px;color:var(--muted,#a9b8c9);margin-top:3px}
+.integrity-note{display:flex;gap:12px;align-items:flex-start;margin-top:22px;padding:13px;border-radius:13px;background:rgba(91,225,190,.075);border:1px solid rgba(91,225,190,.16)}
+.integrity-note>span{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:50%;background:rgba(91,225,190,.16);color:#75e9c8;font-weight:900}.integrity-note b,.integrity-note small{display:block}.integrity-note b{font-size:11px}.integrity-note small{font-size:10px;line-height:1.8;color:var(--muted,#a9b8c9);margin-top:4px}
+.research-footerline{display:flex;justify-content:space-between;gap:12px;margin-top:25px;padding-top:16px;border-top:1px solid rgba(145,181,205,.13);color:rgba(159,184,202,.65);font:700 9px Arial,sans-serif;letter-spacing:1px}
+body.light-theme .research-intro{background:linear-gradient(135deg,#f7fbff,#edf5f8);border-color:rgba(36,93,119,.18);box-shadow:0 22px 70px rgba(33,70,90,.09)}
+body.light-theme .research-card{background:rgba(255,255,255,.7);border-color:rgba(36,93,119,.13)}
+body.light-theme .research-heading p,body.light-theme .research-card p,body.light-theme .research-steps small,body.light-theme .integrity-note small{color:#536879}
+body.light-theme .research-card h3,body.light-theme .research-steps b{color:#152b3c}
+@media(max-width:900px){.research-grid{grid-template-columns:1fr 1fr}.research-main-card{grid-column:1/-1}}
+@media(max-width:600px){.research-intro{padding:22px 17px;border-radius:22px}.research-grid{grid-template-columns:1fr}.research-main-card{grid-column:auto}.research-card{padding:19px}.research-footerline{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.research-card{transition:none}.research-card:hover{transform:none}}

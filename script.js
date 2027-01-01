@@ -1642,15 +1642,15 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const labels = [
-            "۱: پایین مرجع",
-            "۲: بالای مرجع ۲ متر",
-            "۳: بالای سر",
-            "۴: تماس پشت پاشنه با زمین"
+            "۱: پایین مرجع (دستی)",
+            "۲: بالای مرجع ۲ متر (دستی)",
+            "۳: بالاترین نقطه سر (هوشمند)",
+            "۴: تماس پشت پاشنه (هوشمند)"
         ];
 
         const colors = ["#ffbd59", "#62c9ff", "#5af0bb", "#ff6b81"];
 
-        if (photoFootSuggestion && photoCalibrationPoints.length === 3) {
+        if (photoFootSuggestion && photoCalibrationPoints.length >= 2 && photoCalibrationPoints.length < 4) {
             const suggestion = photoFootSuggestion;
             context.beginPath();
             context.arc(suggestion.x, suggestion.y, Math.max(18, photoCanvas.width / 65), 0, Math.PI * 2);
@@ -1716,6 +1716,57 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
     // 26.5 HYBRID FOOT-GROUND CONTACT SUGGESTION
     // ==========================================
+
+    function detectPhotoHeadTop() {
+        if (!photoPoseLandmarks || !photoCanvas) return null;
+
+        const nose = photoPoseLandmarks[0];
+        const leftShoulder = photoPoseLandmarks[11];
+        const rightShoulder = photoPoseLandmarks[12];
+        if (!nose || !leftShoulder || !rightShoulder) return null;
+
+        const width = photoCanvas.width;
+        const height = photoCanvas.height;
+        const noseX = nose.x * width;
+        const noseY = nose.y * height;
+        const shoulderWidth = Math.max(20, Math.abs(rightShoulder.x - leftShoulder.x) * width);
+
+        // Prefer the upper silhouette in a narrow head region from the person mask.
+        // If the mask is unavailable, use a conservative nose-to-crown estimate.
+        if (photoSegmentationData) {
+            const xRadius = shoulderWidth * 0.34;
+            const yTop = Math.max(0, noseY - shoulderWidth * 0.95);
+            const yBottom = Math.min(height - 1, noseY + shoulderWidth * 0.10);
+            const xMin = Math.max(0, noseX - xRadius);
+            const xMax = Math.min(width - 1, noseX + xRadius);
+            const stepX = Math.max(1, Math.round(width / 700));
+            const stepY = Math.max(1, Math.round(height / 900));
+            let best = null;
+            for (let y = Math.round(yTop); y <= yBottom; y += stepY) {
+                for (let x = Math.round(xMin); x <= xMax; x += stepX) {
+                    const value = getPhotoMaskValue(x / width, y / height);
+                    if (value >= 0.55) {
+                        best = { x, y };
+                        break;
+                    }
+                }
+                if (best) break;
+            }
+            if (best && best.y < noseY - shoulderWidth * 0.12) {
+                return { ...best, source: "person-mask-head-crown", quality: "strong" };
+            }
+        }
+
+        const shoulderY = ((leftShoulder.y + rightShoulder.y) / 2) * height;
+        const crownY = noseY - Math.max(12, (shoulderY - noseY) * 0.52);
+        if (!Number.isFinite(crownY) || crownY < 0 || crownY >= noseY) return null;
+        return {
+            x: noseX,
+            y: crownY,
+            source: "pose-crown-estimate",
+            quality: "review"
+        };
+    }
 
     function findHeelGroundContact(heelIndex, ankleIndex) {
 
@@ -1873,7 +1924,7 @@ document.addEventListener("DOMContentLoaded", function () {
             drawPhotoCalibrationPoints();
 
             setPhotoMessage(
-                "بدن تشخیص داده شد. علامت ۲ متری دیوار و کف زمین باید در عکس مشخص باشند.",
+                "بدن تشخیص داده شد. برای اندازه‌گیری، فقط پایین و بالای خط مرجع ۲۰۰ سانتی‌متری را دستی مشخص کن؛ سر و پشت پاشنه را سیستم پیدا می‌کند.",
                 "success"
             );
 
@@ -1970,10 +2021,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 ? "کیفیت هندسی: متوسط"
                 : "کیفیت هندسی: نیازمند بازبینی";
 
-        const footSourceLabel = photoFootPointSource === "ai-confirmed"
-            ? "نقطه پاشنه: پیشنهاد هوشمند تأیید شد"
+        const footSourceLabel = photoFootPointSource === "ai-auto"
+            ? "نقطه پاشنه: تشخیص خودکار پشت پاشنه"
             : "نقطه پاشنه: انتخاب دستی";
-        const suggestionNeedsReview = photoFootPointSource === "ai-confirmed" &&
+        const suggestionNeedsReview = photoFootPointSource === "ai-auto" &&
             photoFootSuggestion && photoFootSuggestion.quality !== "strong";
         const finalType = alignmentAngle <= 18 && !suggestionNeedsReview ? "success" : "warning";
         const footReviewText = suggestionNeedsReview
@@ -2110,14 +2161,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
 
     if (photoCalibrationButton) photoCalibrationButton.addEventListener("click", function () {
-
         if (!photoSelectedFile || !photoPoseLandmarks) {
-
-            setPhotoMessage(
-                "ابتدا یک عکس انتخاب کن و منتظر تشخیص بدن بمان.",
-                "error"
-            );
-
+            setPhotoMessage("ابتدا یک عکس انتخاب کن و منتظر تشخیص بدن بمان.", "error");
             return;
         }
 
@@ -2127,11 +2172,7 @@ document.addEventListener("DOMContentLoaded", function () {
         photoFootSuggestion = null;
         photoFootPointSource = "manual";
         updatePhotoPointControls();
-
-        setPhotoMessage(
-            "نقطه اول: کف زمین را دقیقاً زیر علامت ۲ متری دیوار انتخاب کن."
-        );
-
+        setPhotoMessage("نقطه اول: پایین خط مرجع ۲۰۰ سانتی‌متری را روی زمین مشخص کن.");
         drawPhotoCalibrationPoints();
     });
 
@@ -2140,136 +2181,77 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
 
 if (photoCanvas) {
-
     photoCanvas.addEventListener("click", function (event) {
-
         if (!photoCalibrationMode) return;
 
         const rect = photoCanvas.getBoundingClientRect();
-
         const scaleX = photoCanvas.width / rect.width;
         const scaleY = photoCanvas.height / rect.height;
-
         const x = (event.clientX - rect.left) * scaleX;
         const y = (event.clientY - rect.top) * scaleY;
+        if (x < 0 || y < 0 || x > photoCanvas.width || y > photoCanvas.height) return;
 
-        if (
-            x < 0 ||
-            y < 0 ||
-            x > photoCanvas.width ||
-            y > photoCanvas.height
-        ) {
-            return;
-        }
+        photoCalibrationPoints.push({ x, y });
 
-        if (photoCalibrationPoints.length === 3 && photoFootSuggestion) {
-            const snapRadius = Math.max(34, photoCanvas.width * 0.025);
-            const distanceToSuggestion = Math.hypot(
-                x - photoFootSuggestion.x,
-                y - photoFootSuggestion.y
-            );
-            if (distanceToSuggestion <= snapRadius) {
-                photoCalibrationPoints.push({
-                    x: photoFootSuggestion.x,
-                    y: photoFootSuggestion.y
-                });
-                photoFootPointSource = "ai-confirmed";
-            } else {
-                photoCalibrationPoints.push({ x, y });
-                photoFootPointSource = "manual";
-            }
-        } else {
-            photoCalibrationPoints.push({ x, y });
-        }
-
-        const pointCount = photoCalibrationPoints.length;
-
-        if (pointCount === 1) {
-
-            setPhotoMessage(
-                "نقطه اول ثبت شد. حالا روی علامت دقیق ۲ متر کلیک کن."
-            );
-
-        } else if (pointCount === 2) {
-
+        if (photoCalibrationPoints.length === 1) {
+            setPhotoMessage("نقطه اول ثبت شد. حالا بالای خط مرجع دقیقاً ۲۰۰ سانتی‌متری را مشخص کن.");
+        } else if (photoCalibrationPoints.length === 2) {
             const floorPoint = photoCalibrationPoints[0];
             const markPoint = photoCalibrationPoints[1];
-
-            const referenceDistance = Math.hypot(
-                markPoint.x - floorPoint.x,
-                markPoint.y - floorPoint.y
-            );
-
+            const referenceDistance = Math.hypot(markPoint.x - floorPoint.x, markPoint.y - floorPoint.y);
             const verticalDistance = Math.abs(markPoint.y - floorPoint.y);
             const horizontalDistance = Math.abs(markPoint.x - floorPoint.x);
 
-            if (
-                referenceDistance < 20 ||
-                verticalDistance < referenceDistance * 0.85 ||
-                horizontalDistance > referenceDistance * 0.35
-            ) {
-
+            if (referenceDistance < 20 || verticalDistance < referenceDistance * 0.85 || horizontalDistance > referenceDistance * 0.35) {
                 photoCalibrationPoints = [];
-                photoCalibrationMode = false;
-
-                setPhotoMessage(
-                    "دو نقطه مرجع باید تقریباً روی یک خط عمودی باشند. دوباره شروع کن.",
-                    "error"
-                );
-
+                setPhotoMessage("دو نقطه مرجع باید تقریباً روی یک خط عمودی و با فاصله کافی باشند. دوباره انتخاب کن.", "error");
                 drawPhotoCalibrationPoints();
-
+                updatePhotoPointControls();
                 return;
             }
 
-            photoPixelsPerCm =
-                referenceDistance / PHOTO_HEIGHT_REFERENCE_CM;
-
-            setPhotoMessage(
-                "مقیاس ۲۰۰ سانتی‌متری ثبت شد. حالا بالاترین قسمت سر را انتخاب کن."
-            );
-
-        } else if (pointCount === 3) {
-
+            photoPixelsPerCm = referenceDistance / PHOTO_HEIGHT_REFERENCE_CM;
+            const headPoint = detectPhotoHeadTop();
             photoFootSuggestion = suggestPhotoFootContact();
 
-            if (photoFootSuggestion) {
-                const suggestionMessage = photoFootSuggestion.quality === "strong"
-                    ? "پیشنهاد هوشمند آماده است. حلقه سبز محل احتمالی تماس پشت پاشنه با زمین را نشان می‌دهد؛ برای تأیید روی حلقه کلیک کن یا محل واقعی تماس را دستی انتخاب کن."
-                    : "پیشنهاد اولیه پیدا شد، اما اطمینان کافی نیست. محل تماس پشت پاشنه با زمین را بررسی کن و در صورت نیاز دستی روی تصویر انتخاب کن.";
-                setPhotoMessage(suggestionMessage, photoFootSuggestion.quality === "strong" ? "success" : "warning");
-            } else {
-                setPhotoMessage(
-                    "نقطه سر ثبت شد. سیستم نتوانست محل پا را با اطمینان پیشنهاد کند؛ محل تماس پشت پاشنه با زمین را دستی انتخاب کن؛ نه مچ پا و نه نوک انگشتان.",
-                    "warning"
-                );
-            }
-
-        } else if (pointCount === 4) {
-
-            photoCalibrationMode = false;
-
-            const headPoint = photoCalibrationPoints[2];
-            const footPoint = photoCalibrationPoints[3];
-
-            if (footPoint.y <= headPoint.y) {
-
-                photoCalibrationPoints = [];
-                photoPixelsPerCm = null;
-
-                setPhotoMessage(
-                    "ترتیب انتخاب سر و پا اشتباه است. دوباره شروع کن.",
-                    "error"
-                );
-
+            if (headPoint && photoFootSuggestion) {
+                photoCalibrationPoints.push({ x: headPoint.x, y: headPoint.y, source: headPoint.source, quality: headPoint.quality });
+                photoCalibrationPoints.push({ x: photoFootSuggestion.x, y: photoFootSuggestion.y, source: photoFootSuggestion.source, quality: photoFootSuggestion.quality });
+                photoFootPointSource = "ai-auto";
+                photoCalibrationMode = false;
                 drawPhotoCalibrationPoints();
-
-                return;
+                updatePhotoPointControls();
+                showPhotoHeightEstimate();
+                if (headPoint.quality !== "strong" || photoFootSuggestion.quality !== "strong") {
+                    setPhotoMessage("دو نقطه مرجع دستی ثبت شد و سر و پاشنه به‌صورت خودکار تخمین زده شدند؛ یکی از تشخیص‌ها نیازمند بازبینی است. محل دو علامت سبز/صورتی را با تصویر تطبیق بده. " + "برای دقت بهتر، بدن و مرجع باید تقریباً هم‌صفحه باشند.", "warning");
+                }
+            } else {
+                photoCalibrationMode = true;
+                const missing = [];
+                if (!headPoint) missing.push("بالاترین نقطه سر");
+                if (!photoFootSuggestion) missing.push("محل تماس پشت پاشنه");
+                setPhotoMessage("دو نقطه مرجع ثبت شد، اما تشخیص خودکار " + missing.join(" و ") + " کامل نبود. لطفاً فقط نقطه(های) باقی‌مانده را دستی انتخاب کن.", "warning");
             }
-
-            drawPhotoCalibrationPoints();
-
-            showPhotoHeightEstimate();
+        } else if (photoCalibrationPoints.length === 3) {
+            if (photoFootSuggestion) {
+                // The third manual point is the head; append the heel suggestion when available.
+                photoCalibrationPoints.push({ x: photoFootSuggestion.x, y: photoFootSuggestion.y, source: photoFootSuggestion.source, quality: photoFootSuggestion.quality });
+                photoFootPointSource = "ai-auto";
+                photoCalibrationMode = false;
+                showPhotoHeightEstimate();
+            } else {
+                setPhotoMessage("نقطه سوم ثبت شد. حالا محل تماس پشت پاشنه با زمین را دستی مشخص کن.");
+            }
+        } else if (photoCalibrationPoints.length === 4) {
+            photoCalibrationMode = false;
+            photoFootPointSource = "manual";
+            if (photoCalibrationPoints[3].y <= photoCalibrationPoints[2].y) {
+                photoCalibrationPoints.pop();
+                photoCalibrationMode = true;
+                setPhotoMessage("نقطه پا باید پایین‌تر از نقطه سر باشد. محل تماس پشت پاشنه را دوباره انتخاب کن.", "error");
+            } else {
+                showPhotoHeightEstimate();
+            }
         }
 
         updatePhotoPointControls();
@@ -2291,10 +2273,10 @@ if (photoCanvas) {
             drawPhotoCalibrationPoints();
 
             const nextStep = [
-                "نقطه اول: پایین مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
-                "نقطه دوم: بالای مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
-                "نقطه سوم: بالاترین قسمت سر را انتخاب کن.",
-                "نقطه چهارم: محل تماس پشت پاشنه با زمین را انتخاب کن؛ نه مچ پا و نه نوک انگشتان."
+                "نقطه اول: پایین خط مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
+                "نقطه دوم: بالای خط مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
+                "تشخیص خودکار سر/پاشنه انجام نشد یا بازگشت داده شد؛ نقطه بالای سر را انتخاب کن.",
+                "حالا محل تماس پشت پاشنه با زمین را انتخاب کن؛ نه مچ پا و نه نوک انگشتان."
             ];
 
             setPhotoMessage(nextStep[photoCalibrationPoints.length]);
@@ -2314,7 +2296,7 @@ if (photoCanvas) {
             updatePhotoPointControls();
             drawPhotoCalibrationPoints();
             setPhotoMessage(
-                "انتخاب نقاط از ابتدا آغاز شد. ابتدا پایین مرجع ۲۰۰ سانتی‌متری را انتخاب کن."
+                "انتخاب نقاط از ابتدا آغاز شد. فقط پایین خط مرجع ۲۰۰ سانتی‌متری را انتخاب کن؛ نقطه بالای مرجع را بعدش مشخص کن."
             );
         });
     }
