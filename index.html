@@ -45,6 +45,7 @@
     <a class="nav-link active" href="#home" data-page="home" aria-current="page">خانه</a>
     <a class="nav-link" href="#tracking" data-page="tracking">مدل سه‌بعدی</a>
     <a class="nav-link" href="#height" data-page="height">اندازه‌گیری قد</a>
+    <a class="nav-link" href="#armspan" data-page="armspan">طول دو دست باز</a>
     <a class="nav-link" href="#analysis" data-page="analysis">تحلیل ویدئو و گزارش</a>
   </nav>
 
@@ -135,6 +136,24 @@
       </div>
       <b class="stat-state">مشاهده ←</b>
     </a>
+  </section>
+
+  
+  <section class="wrap measurement-hub" aria-labelledby="measurementHubTitle">
+    <div class="section-title">
+      <div><span class="section-index">MEASUREMENT LAB / 02 TOOLS</span><h2 id="measurementHubTitle">آزمایشگاه اندازه‌گیری بدن</h2></div>
+      <p>یکی از ابزارهای مستقل را انتخاب کن.</p>
+    </div>
+    <div class="measurement-hub-grid">
+      <a class="measurement-hub-card height-hub-card" href="#height">
+        <span class="measurement-hub-icon">↕</span><span class="measurement-hub-kicker">HEIGHT PRO</span>
+        <strong>اندازه‌گیری قد</strong><p>اندازه‌گیری با دوربین یا تصویر و انتخاب دستی چهار نقطه.</p><span class="measurement-hub-link">ورود به ابزار ←</span>
+      </a>
+      <a class="measurement-hub-card armspan-hub-card" href="#armspan">
+        <span class="measurement-hub-icon">↔</span><span class="measurement-hub-kicker">ARMSPAN PRO</span>
+        <strong>اندازه‌گیری طول دو دست باز</strong><p>تحلیل تصویر، تشخیص نوک انگشتان و کالیبراسیون مستطیلی.</p><span class="measurement-hub-link">ورود به ابزار ←</span>
+      </a>
+    </div>
   </section>
 
   <section class="research-intro wrap" aria-labelledby="researchTitle">
@@ -573,6 +592,256 @@
     </div>
   </section>
 
+
+  <section class="wrap section page armspan-page" id="armspan" data-page="armspan" data-title="اندازه‌گیری طول دو دست باز" hidden>
+    <div class="section-title">
+      <div><span class="section-index">ARMSPAN PRO / IMAGE ANALYSIS</span><h2>اندازه‌گیری طول دو دست باز</h2></div>
+      <p>تصویر تمام‌قد با هر دو دست باز و مرجع کالیبراسیون مناسب انتخاب کن.</p>
+    </div>
+    <div class="armspan-app">
+
+
+    
+
+    <section class="panel">
+
+        <div class="section-heading">
+            <span class="step-number">01</span>
+            <div>
+                <h3>بارگذاری تصویر</h3>
+                <p>تصویر واضح و کامل از فردی که هر دو دست خود را باز کرده است.</p>
+            </div>
+        </div>
+
+        <label class="upload-area" id="uploadArea">
+
+            <input
+                type="file"
+                id="imageInput"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+            >
+
+            <div class="upload-icon">↑</div>
+
+            <strong>انتخاب تصویر</strong>
+
+            <span>JPG ،PNG یا WEBP</span>
+
+            <span class="upload-hint">حداکثر حجم: ۲۰ مگابایت</span>
+
+        </label>
+
+        <div id="previewContainer" class="preview-container" hidden>
+
+            <div class="canvas-wrapper">
+
+                <canvas id="analysisCanvas"></canvas>
+
+                <div id="loadingOverlay" class="loading-overlay" hidden>
+                    <div class="spinner"></div>
+                    <span id="loadingText">در حال پردازش...</span>
+                </div>
+
+            </div>
+
+            <div class="image-actions">
+
+                <button id="removeImage" class="button button-secondary">
+                    حذف تصویر
+                </button>
+
+                <button id="resetSelection" class="button button-secondary">
+                    پاک کردن انتخاب
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="statusMessage" class="status-message">
+            منتظر انتخاب تصویر
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="section-heading">
+            <span class="step-number">02</span>
+            <div>
+                <h3>کالیبراسیون مستطیلی</h3>
+                <p>
+                    یک مستطیل مرجع با ابعاد فیزیکی مشخص در همان صفحه بدن
+                    داخل تصویر انتخاب کن.
+                </p>
+            </div>
+        </div>
+
+        <div class="calibration-grid">
+
+            <div class="field">
+                <label for="referenceWidth">
+                    عرض واقعی مستطیل (سانتی‌متر)
+                </label>
+
+                <input
+                    type="number"
+                    id="referenceWidth"
+                    min="0.1"
+                    max="10000"
+                    step="0.1"
+                    placeholder="مثلاً 50"
+                >
+            </div>
+
+            <div class="field">
+                <label for="referenceHeight">
+                    ارتفاع واقعی مستطیل (سانتی‌متر)
+                </label>
+
+                <input
+                    type="number"
+                    id="referenceHeight"
+                    min="0.1"
+                    max="10000"
+                    step="0.1"
+                    placeholder="مثلاً 30"
+                >
+            </div>
+
+        </div>
+
+        <div class="instruction-box">
+            <strong>روش انتخاب مستطیل:</strong>
+            <p>
+                ابتدا دکمه انتخاب مستطیل را بزن. سپس روی تصویر،
+                گوشه اول و گوشه مقابل مستطیل مرجع را مشخص کن.
+                این مستطیل باید واقعاً ابعاد معلوم داشته باشد.
+            </p>
+        </div>
+
+        <button id="calibrationButton" class="button button-primary" disabled>
+            انتخاب مستطیل کالیبراسیون
+        </button>
+
+        <div id="calibrationStatus" class="status-message">
+            کالیبراسیون انجام نشده است.
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="section-heading">
+            <span class="step-number">03</span>
+            <div>
+                <h3>تشخیص نقاط بدن و انگشتان</h3>
+                <p>
+                    مدل هوش مصنوعی نقاط بدن و نوک انگشت وسط را بررسی می‌کند.
+                </p>
+            </div>
+        </div>
+
+        <div class="model-status">
+
+            <div class="status-row">
+                <span>مدل تشخیص بدن</span>
+                <span id="poseModelStatus" class="status-pill">
+                    بارگذاری نشده
+                </span>
+            </div>
+
+            <div class="status-row">
+                <span>مدل تشخیص دست</span>
+                <span id="handModelStatus" class="status-pill">
+                    بارگذاری نشده
+                </span>
+            </div>
+
+        </div>
+
+        <button id="analyzeButton" class="button button-primary" disabled>
+            شروع تحلیل تصویر
+        </button>
+
+        <div id="analysisStatus" class="status-message">
+            ابتدا تصویر را بارگذاری کن.
+        </div>
+
+    </section>
+
+    <section class="panel result-panel">
+
+        <div class="section-heading">
+            <span class="step-number">04</span>
+            <div>
+                <h3>نتیجه اندازه‌گیری</h3>
+                <p>فاصله بین نوک انگشت وسط دو دست.</p>
+            </div>
+        </div>
+
+        <div class="result-box">
+
+            <span class="result-label">طول دو دست باز</span>
+
+            <div class="result-number">
+                <span id="armSpanResult">---</span>
+                <small>cm</small>
+            </div>
+
+            <div id="resultStatus" class="result-status">
+                هنوز اندازه‌گیری انجام نشده است.
+            </div>
+
+        </div>
+
+        <div class="measurement-details">
+
+            <div class="detail-item">
+                <span>نوک انگشت وسط چپ</span>
+                <strong id="leftFingerStatus">تشخیص داده نشده</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>نوک انگشت وسط راست</span>
+                <strong id="rightFingerStatus">تشخیص داده نشده</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>مقیاس افقی</span>
+                <strong id="horizontalScale">---</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>مقیاس عمودی</span>
+                <strong id="verticalScale">---</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>کیفیت تشخیص</span>
+                <strong id="detectionQuality">---</strong>
+            </div>
+
+        </div>
+
+        <div class="warning-box">
+            <strong>محدودیت دقت:</strong>
+            <p>
+                این اندازه‌گیری بر اساس تصویر دوبعدی است.
+                برای نتیجه معتبر، بدن و مرجع کالیبراسیون باید
+                تقریباً در یک صفحه و دوربین بدون اعوجاج قابل توجه باشد.
+                این نسخه خطای پرسپکتیو و زاویه دوربین را به‌طور کامل
+                حذف نمی‌کند.
+            </p>
+        </div>
+
+    </section>
+
+
+    </div>
+  </section>
+
 </main>
 
 <footer class="footer wrap">
@@ -592,5 +861,1081 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="script.js"></script>
 
+
+<script type="module">
+// ================================================
+// ArmSpan Pro
+// Image Analysis and Measurement Engine
+// ================================================
+
+import {
+    FilesetResolver,
+    PoseLandmarker,
+    HandLandmarker
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs";
+
+// ================================================
+// DOM ELEMENTS
+// ================================================
+
+const elements = {
+    imageInput: document.getElementById("imageInput"),
+    uploadArea: document.getElementById("uploadArea"),
+    previewContainer: document.getElementById("previewContainer"),
+    canvas: document.getElementById("analysisCanvas"),
+    removeImage: document.getElementById("removeImage"),
+    resetSelection: document.getElementById("resetSelection"),
+
+    statusMessage: document.getElementById("statusMessage"),
+
+    referenceWidth: document.getElementById("referenceWidth"),
+    referenceHeight: document.getElementById("referenceHeight"),
+    calibrationButton: document.getElementById("calibrationButton"),
+    calibrationStatus: document.getElementById("calibrationStatus"),
+
+    analyzeButton: document.getElementById("analyzeButton"),
+    analysisStatus: document.getElementById("analysisStatus"),
+
+    loadingOverlay: document.getElementById("loadingOverlay"),
+    loadingText: document.getElementById("loadingText"),
+
+    poseModelStatus: document.getElementById("poseModelStatus"),
+    handModelStatus: document.getElementById("handModelStatus"),
+
+    armSpanResult: document.getElementById("armSpanResult"),
+    resultStatus: document.getElementById("resultStatus"),
+
+    leftFingerStatus: document.getElementById("leftFingerStatus"),
+    rightFingerStatus: document.getElementById("rightFingerStatus"),
+
+    horizontalScale: document.getElementById("horizontalScale"),
+    verticalScale: document.getElementById("verticalScale"),
+
+    detectionQuality: document.getElementById("detectionQuality")
+};
+
+const ctx = elements.canvas.getContext("2d");
+
+// ================================================
+// CONFIGURATION
+// ================================================
+
+const CONFIG = {
+    maximumFileSize: 20 * 1024 * 1024,
+
+    allowedTypes: [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ],
+
+    modelDelegate: "CPU",
+
+    poseModelUrl:
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+
+    handModelUrl:
+        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+
+    minimumHandConfidence: 0.5,
+
+    minimumPoseVisibility: 0.45,
+
+    minimumCalibrationPixels: 15,
+
+    maximumImageDimension: 3000
+};
+
+// ================================================
+// APPLICATION STATE
+// ================================================
+
+const state = {
+    image: null,
+    imageUrl: null,
+
+    poseLandmarker: null,
+    handLandmarker: null,
+
+    modelsReady: false,
+    modelsLoading: false,
+
+    isAnalyzing: false,
+
+    isSelectingCalibration: false,
+    pointerStart: null,
+    pointerCurrent: null,
+
+    calibrationRectangle: null,
+    calibration: null,
+
+    poseLandmarks: null,
+    handLandmarks: null,
+
+    leftFinger: null,
+    rightFinger: null,
+
+    analysisComplete: false
+};
+
+// ================================================
+// GENERAL UTILITIES
+// ================================================
+
+function showMessage(element, message) {
+    element.textContent = message;
+}
+
+function setLoading(active, message = "در حال پردازش...") {
+    elements.loadingOverlay.hidden = !active;
+    elements.loadingText.textContent = message;
+}
+
+function resetResult() {
+
+    state.leftFinger = null;
+    state.rightFinger = null;
+
+    state.poseLandmarks = null;
+    state.handLandmarks = null;
+
+    state.analysisComplete = false;
+
+    elements.armSpanResult.textContent = "---";
+
+    elements.leftFingerStatus.textContent =
+        "تشخیص داده نشده";
+
+    elements.rightFingerStatus.textContent =
+        "تشخیص داده نشده";
+
+    elements.horizontalScale.textContent = "---";
+    elements.verticalScale.textContent = "---";
+
+    elements.detectionQuality.textContent = "---";
+
+    elements.resultStatus.textContent =
+        "هنوز اندازه‌گیری انجام نشده است.";
+}
+
+// ================================================
+// IMAGE UPLOAD
+// ================================================
+
+elements.imageInput.addEventListener("change", event => {
+
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!CONFIG.allowedTypes.includes(file.type)) {
+
+        showMessage(
+            elements.statusMessage,
+            "فرمت تصویر مجاز نیست."
+        );
+
+        elements.imageInput.value = "";
+        return;
+    }
+
+    if (file.size > CONFIG.maximumFileSize) {
+
+        showMessage(
+            elements.statusMessage,
+            "حجم تصویر بیشتر از ۲۰ مگابایت است."
+        );
+
+        elements.imageInput.value = "";
+        return;
+    }
+
+    loadImage(file);
+});
+
+function loadImage(file) {
+
+    clearImage();
+
+    const imageUrl = URL.createObjectURL(file);
+
+    const image = new Image();
+
+    image.onload = () => {
+
+        const maximumDimension = CONFIG.maximumImageDimension;
+
+        let width = image.naturalWidth;
+        let height = image.naturalHeight;
+
+        const ratio = Math.min(
+            1,
+            maximumDimension / Math.max(width, height)
+        );
+
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+
+        state.image = image;
+        state.imageUrl = imageUrl;
+
+        elements.canvas.width = width;
+        elements.canvas.height = height;
+
+        state.imageScale = ratio;
+
+        state.calibrationRectangle = null;
+        state.calibration = null;
+
+        resetResult();
+
+        drawCanvas();
+
+        elements.uploadArea.hidden = true;
+        elements.previewContainer.hidden = false;
+
+        elements.calibrationButton.disabled = false;
+        elements.analyzeButton.disabled = false;
+
+        showMessage(
+            elements.statusMessage,
+            "تصویر با موفقیت بارگذاری شد."
+        );
+
+        showMessage(
+            elements.calibrationStatus,
+            "مستطیل مرجع را کالیبره کن."
+        );
+
+        showMessage(
+            elements.analysisStatus,
+            "تصویر آماده تحلیل است."
+        );
+
+    };
+
+    image.onerror = () => {
+
+        URL.revokeObjectURL(imageUrl);
+
+        showMessage(
+            elements.statusMessage,
+            "تصویر قابل خواندن نیست."
+        );
+
+    };
+
+    image.src = imageUrl;
+}
+
+// ================================================
+// IMAGE CLEANUP
+// ================================================
+
+function clearImage() {
+
+    if (state.imageUrl) {
+        URL.revokeObjectURL(state.imageUrl);
+    }
+
+    state.imageUrl = null;
+    state.image = null;
+
+    state.calibration = null;
+    state.calibrationRectangle = null;
+
+    resetResult();
+}
+
+elements.removeImage.addEventListener("click", () => {
+
+    clearImage();
+
+    elements.canvas.width = 1;
+    elements.canvas.height = 1;
+
+    elements.previewContainer.hidden = true;
+    elements.uploadArea.hidden = false;
+
+    elements.imageInput.value = "";
+
+    elements.calibrationButton.disabled = true;
+    elements.analyzeButton.disabled = true;
+
+    elements.calibrationStatus.textContent =
+        "کالیبراسیون انجام نشده است.";
+
+    elements.statusMessage.textContent =
+        "تصویر حذف شد.";
+
+    elements.analysisStatus.textContent =
+        "ابتدا تصویر انتخاب کن.";
+
+});
+
+
+// ================================================
+// DRAWING SYSTEM
+// ================================================
+
+function drawCanvas() {
+
+    if (!state.image) return;
+
+    ctx.clearRect(
+        0,
+        0,
+        elements.canvas.width,
+        elements.canvas.height
+    );
+
+    ctx.drawImage(
+        state.image,
+        0,
+        0,
+        elements.canvas.width,
+        elements.canvas.height
+    );
+
+    if (state.calibrationRectangle) {
+
+        drawRectangle(
+            state.calibrationRectangle,
+            "#ffc66d"
+        );
+
+    }
+
+    if (state.pointerStart && state.pointerCurrent) {
+
+        const rectangle = getRectangle(
+            state.pointerStart,
+            state.pointerCurrent
+        );
+
+        drawRectangle(rectangle, "#36a8ff");
+
+    }
+
+    if (state.leftFinger) {
+        drawPoint(state.leftFinger, "#ff6375", "L");
+    }
+
+    if (state.rightFinger) {
+        drawPoint(state.rightFinger, "#36cf91", "R");
+    }
+
+    if (
+        state.leftFinger &&
+        state.rightFinger
+    ) {
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            state.leftFinger.x,
+            state.leftFinger.y
+        );
+
+        ctx.lineTo(
+            state.rightFinger.x,
+            state.rightFinger.y
+        );
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = Math.max(
+            2,
+            elements.canvas.width / 500
+        );
+
+        ctx.setLineDash([8, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+    }
+
+}
+
+function drawPoint(point, color, label) {
+
+    const radius = Math.max(
+        6,
+        elements.canvas.width / 150
+    );
+
+    ctx.beginPath();
+
+    ctx.arc(
+        point.x,
+        point.y,
+        radius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px Arial";
+
+    ctx.fillText(
+        label,
+        point.x + radius + 4,
+        point.y - radius
+    );
+
+}
+
+function drawRectangle(rectangle, color) {
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+
+    ctx.setLineDash([8, 5]);
+
+    ctx.strokeRect(
+        rectangle.x,
+        rectangle.y,
+        rectangle.width,
+        rectangle.height
+    );
+
+    ctx.setLineDash([]);
+
+}
+
+// ================================================
+// POINTER COORDINATES
+// ================================================
+
+function getCanvasPoint(event) {
+
+    const bounds = elements.canvas.getBoundingClientRect();
+
+    const x =
+        (event.clientX - bounds.left) *
+        elements.canvas.width /
+        bounds.width;
+
+    const y =
+        (event.clientY - bounds.top) *
+        elements.canvas.height /
+        bounds.height;
+
+    return {
+        x: Math.max(0, Math.min(elements.canvas.width, x)),
+        y: Math.max(0, Math.min(elements.canvas.height, y))
+    };
+}
+
+function getRectangle(first, second) {
+
+    return {
+        x: Math.min(first.x, second.x),
+        y: Math.min(first.y, second.y),
+
+        width: Math.abs(second.x - first.x),
+        height: Math.abs(second.y - first.y)
+    };
+}
+
+// ================================================
+// CALIBRATION SELECTION
+// ================================================
+
+elements.calibrationButton.addEventListener("click", () => {
+
+    if (!state.image) return;
+
+    state.isSelectingCalibration = true;
+
+    state.pointerStart = null;
+    state.pointerCurrent = null;
+
+    showMessage(
+        elements.calibrationStatus,
+        "گوشه اول و سپس گوشه مقابل مستطیل مرجع را انتخاب کن."
+    );
+
+    elements.calibrationButton.textContent =
+        "در حال انتخاب مستطیل...";
+
+});
+
+elements.canvas.addEventListener("pointerdown", event => {
+
+    if (!state.isSelectingCalibration) return;
+
+    state.pointerStart = getCanvasPoint(event);
+    state.pointerCurrent = state.pointerStart;
+
+    elements.canvas.setPointerCapture(event.pointerId);
+
+    drawCanvas();
+
+});
+
+elements.canvas.addEventListener("pointermove", event => {
+
+    if (
+        !state.isSelectingCalibration ||
+        !state.pointerStart
+    ) return;
+
+    state.pointerCurrent = getCanvasPoint(event);
+
+    drawCanvas();
+
+});
+
+elements.canvas.addEventListener("pointerup", event => {
+
+    if (
+        !state.isSelectingCalibration ||
+        !state.pointerStart
+    ) return;
+
+    state.pointerCurrent = getCanvasPoint(event);
+
+    const rectangle = getRectangle(
+        state.pointerStart,
+        state.pointerCurrent
+    );
+
+    state.isSelectingCalibration = false;
+
+    state.pointerStart = null;
+    state.pointerCurrent = null;
+
+    elements.calibrationButton.textContent =
+        "انتخاب مستطیل کالیبراسیون";
+
+    const widthCm = Number(
+        elements.referenceWidth.value
+    );
+
+    const heightCm = Number(
+        elements.referenceHeight.value
+    );
+
+    if (
+        !Number.isFinite(widthCm) ||
+        !Number.isFinite(heightCm) ||
+        widthCm <= 0 ||
+        heightCm <= 0
+    ) {
+
+        showMessage(
+            elements.calibrationStatus,
+            "ابتدا عرض و ارتفاع واقعی مستطیل را وارد کن."
+        );
+
+        drawCanvas();
+        return;
+    }
+
+    if (
+        rectangle.width < CONFIG.minimumCalibrationPixels ||
+        rectangle.height < CONFIG.minimumCalibrationPixels
+    ) {
+
+        showMessage(
+            elements.calibrationStatus,
+            "مستطیل انتخابی خیلی کوچک است. دوباره انتخاب کن."
+        );
+
+        drawCanvas();
+        return;
+    }
+
+    state.calibrationRectangle = rectangle;
+
+    state.calibration = {
+
+        pixelsPerCmX:
+            rectangle.width / widthCm,
+
+        pixelsPerCmY:
+            rectangle.height / heightCm,
+
+        widthCm,
+        heightCm
+
+    };
+
+    elements.horizontalScale.textContent =
+        state.calibration.pixelsPerCmX.toFixed(3) +
+        " px/cm";
+
+    elements.verticalScale.textContent =
+        state.calibration.pixelsPerCmY.toFixed(3) +
+        " px/cm";
+
+    showMessage(
+        elements.calibrationStatus,
+        "کالیبراسیون محاسبه شد. صحت ابعاد و هم‌صفحه بودن مرجع را بررسی کن."
+    );
+
+    drawCanvas();
+
+    updateMeasurement();
+
+});
+
+elements.resetSelection.addEventListener("click", () => {
+
+    state.calibrationRectangle = null;
+    state.calibration = null;
+
+    state.pointerStart = null;
+    state.pointerCurrent = null;
+
+    state.isSelectingCalibration = false;
+
+    elements.horizontalScale.textContent = "---";
+    elements.verticalScale.textContent = "---";
+
+    elements.calibrationStatus.textContent =
+        "کالیبراسیون پاک شد.";
+
+    elements.calibrationButton.textContent =
+        "انتخاب مستطیل کالیبراسیون";
+
+    resetResult();
+
+    drawCanvas();
+
+});
+
+// ================================================
+// LOAD AI MODELS
+// ================================================
+
+async function initializeModels() {
+
+    if (state.modelsReady) return;
+
+    if (state.modelsLoading) {
+
+        while (state.modelsLoading) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+
+        if (state.modelsReady) return;
+
+        throw new Error("مدل‌ها بارگذاری نشدند.");
+    }
+
+    state.modelsLoading = true;
+
+    try {
+
+        setLoading(true, "در حال بارگذاری مدل‌های هوش مصنوعی...");
+
+        const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"
+        );
+
+        state.poseLandmarker =
+            await PoseLandmarker.createFromOptions(
+                vision,
+                {
+                    baseOptions: {
+                        modelAssetPath: CONFIG.poseModelUrl,
+                        delegate: CONFIG.modelDelegate
+                    },
+
+                    runningMode: "IMAGE",
+
+                    numPoses: 1
+                }
+            );
+
+        elements.poseModelStatus.textContent = "آماده";
+        elements.poseModelStatus.classList.add("ready");
+
+        state.handLandmarker =
+            await HandLandmarker.createFromOptions(
+                vision,
+                {
+                    baseOptions: {
+                        modelAssetPath: CONFIG.handModelUrl,
+                        delegate: CONFIG.modelDelegate
+                    },
+
+                    runningMode: "IMAGE",
+
+                    numHands: 2,
+
+                    minHandDetectionConfidence:
+                        CONFIG.minimumHandConfidence,
+
+                    minHandPresenceConfidence:
+                        CONFIG.minimumHandConfidence,
+
+                    minTrackingConfidence:
+                        CONFIG.minimumHandConfidence
+                }
+            );
+
+        elements.handModelStatus.textContent = "آماده";
+        elements.handModelStatus.classList.add("ready");
+
+        state.modelsReady = true;
+
+    } finally {
+
+        state.modelsLoading = false;
+        setLoading(false);
+
+    }
+
+}
+
+// ================================================
+// ANALYZE IMAGE
+// ================================================
+
+elements.analyzeButton.addEventListener("click", async () => {
+
+    if (!state.image) return;
+
+    if (state.isAnalyzing) return;
+
+    state.isAnalyzing = true;
+
+    elements.analyzeButton.disabled = true;
+
+    resetResult();
+
+    try {
+
+        await initializeModels();
+
+        setLoading(true, "در حال تشخیص نقاط بدن...");
+
+        showMessage(
+            elements.analysisStatus,
+            "در حال تحلیل تصویر..."
+        );
+
+        const poseResult =
+            state.poseLandmarker.detect(state.image);
+
+        const handResult =
+            state.handLandmarker.detect(state.image);
+
+        state.poseLandmarks =
+            poseResult.landmarks?.[0] || null;
+
+        state.handLandmarks =
+            handResult.landmarks || [];
+
+        if (!state.poseLandmarks) {
+
+            throw new Error(
+                "بدن در تصویر تشخیص داده نشد. تصویر کامل‌تری انتخاب کن."
+            );
+
+        }
+
+        if (state.handLandmarks.length < 2) {
+
+            throw new Error(
+                "هر دو دست به‌صورت واضح تشخیص داده نشدند."
+            );
+
+        }
+
+        const result = findMiddleFingertips(
+            state.poseLandmarks,
+            state.handLandmarks
+        );
+
+        if (!result.left || !result.right) {
+
+            throw new Error(
+                "نوک انگشت وسط هر دو دست به‌طور مطمئن شناسایی نشد. تصویر واضح‌تر و دست‌های کامل‌تر لازم است."
+            );
+
+        }
+
+        state.leftFinger = result.left;
+        state.rightFinger = result.right;
+
+        state.analysisComplete = true;
+
+        elements.leftFingerStatus.textContent =
+            `تشخیص شد (${Math.round(result.left.confidence * 100)}٪)`;
+
+        elements.rightFingerStatus.textContent =
+            `تشخیص شد (${Math.round(result.right.confidence * 100)}٪)`;
+
+        elements.detectionQuality.textContent =
+            "نقاط شناسایی شدند؛ صحت فیزیکی نیازمند بررسی است.";
+
+        drawCanvas();
+
+        updateMeasurement();
+
+        showMessage(
+            elements.analysisStatus,
+            "تشخیص نقاط انجام شد."
+        );
+
+    } catch (error) {
+
+        resetResult();
+
+        showMessage(
+            elements.analysisStatus,
+            error.message || "خطا در تحلیل تصویر."
+        );
+
+    } finally {
+
+        state.isAnalyzing = false;
+
+        elements.analyzeButton.disabled = false;
+
+        setLoading(false);
+
+    }
+
+});
+
+// ================================================
+// FIND MIDDLE FINGERTIPS
+// ================================================
+
+function findMiddleFingertips(pose, hands) {
+
+    const poseLeftWrist = pose[15];
+    const poseRightWrist = pose[16];
+
+    if (!poseLeftWrist || !poseRightWrist) {
+
+        return {
+            left: null,
+            right: null
+        };
+
+    }
+
+    const leftWrist = {
+        x: poseLeftWrist.x * elements.canvas.width,
+        y: poseLeftWrist.y * elements.canvas.height
+    };
+
+    const rightWrist = {
+        x: poseRightWrist.x * elements.canvas.width,
+        y: poseRightWrist.y * elements.canvas.height
+    };
+
+    const candidates = [];
+
+    hands.forEach((landmarks, index) => {
+
+        if (!landmarks || landmarks.length < 13) return;
+
+        const wrist = landmarks[0];
+
+        const tip = landmarks[12];
+
+        const wristPoint = {
+            x: wrist.x * elements.canvas.width,
+            y: wrist.y * elements.canvas.height
+        };
+
+        const leftDistance = distance(
+            wristPoint,
+            leftWrist
+        );
+
+        const rightDistance = distance(
+            wristPoint,
+            rightWrist
+        );
+
+        const assignedSide =
+            leftDistance <= rightDistance
+                ? "left"
+                : "right";
+
+        const matchingDistance =
+            Math.min(leftDistance, rightDistance);
+
+        const handTip = {
+            x: tip.x * elements.canvas.width,
+            y: tip.y * elements.canvas.height
+        };
+
+        const confidence = Number(
+            hands[index][12].visibility ?? 1
+        );
+
+        candidates.push({
+            side: assignedSide,
+            point: handTip,
+            confidence,
+            wristDistance: matchingDistance
+        });
+
+    });
+
+    const leftCandidates = candidates.filter(
+        candidate => candidate.side === "left"
+    );
+
+    const rightCandidates = candidates.filter(
+        candidate => candidate.side === "right"
+    );
+
+    const left = chooseBestCandidate(leftCandidates);
+    const right = chooseBestCandidate(rightCandidates);
+
+    if (
+        left &&
+        right &&
+        left.wristDistance > elements.canvas.width * 0.25
+    ) {
+        return {
+            left: null,
+            right: null
+        };
+    }
+
+    return {
+        left,
+        right
+    };
+
+}
+
+function chooseBestCandidate(candidates) {
+
+    if (!candidates.length) return null;
+
+    candidates.sort(
+        (a, b) => a.wristDistance - b.wristDistance
+    );
+
+    const best = candidates[0];
+
+    return {
+        x: best.point.x,
+        y: best.point.y,
+        confidence: best.confidence
+    };
+
+}
+
+// ================================================
+// DISTANCE CALCULATION
+// ================================================
+
+function distance(a, b) {
+
+    return Math.hypot(
+        a.x - b.x,
+        a.y - b.y
+    );
+
+}
+
+function updateMeasurement() {
+
+    if (!state.leftFinger || !state.rightFinger) {
+        return;
+    }
+
+    if (!state.calibration) {
+
+        elements.armSpanResult.textContent = "---";
+
+        elements.resultStatus.textContent =
+            "نقاط تشخیص شدند؛ ابتدا کالیبراسیون را انجام بده.";
+
+        drawCanvas();
+
+        return;
+    }
+
+    const scaleX =
+        state.calibration.pixelsPerCmX;
+
+    const scaleY =
+        state.calibration.pixelsPerCmY;
+
+    if (
+        !Number.isFinite(scaleX) ||
+        !Number.isFinite(scaleY) ||
+        scaleX <= 0 ||
+        scaleY <= 0
+    ) {
+
+        elements.armSpanResult.textContent = "---";
+
+        elements.resultStatus.textContent =
+            "مقیاس کالیبراسیون معتبر نیست.";
+
+        return;
+    }
+
+    const deltaX =
+        state.rightFinger.x - state.leftFinger.x;
+
+    const deltaY =
+        state.rightFinger.y - state.leftFinger.y;
+
+    const physicalX = deltaX / scaleX;
+
+    const physicalY = deltaY / scaleY;
+
+    const armSpan = Math.hypot(
+        physicalX,
+        physicalY
+    );
+
+    if (!Number.isFinite(armSpan)) {
+
+        elements.armSpanResult.textContent = "---";
+
+        elements.resultStatus.textContent =
+            "محاسبه معتبر نیست.";
+
+        return;
+    }
+
+    elements.armSpanResult.textContent =
+        armSpan.toFixed(2);
+
+    elements.resultStatus.textContent =
+        "فاصله دوبعدی محاسبه شد؛ اعتبار فیزیکی به کیفیت کالیبراسیون و هم‌صفحه بودن بستگی دارد.";
+
+    drawCanvas();
+
+}
+
+// ================================================
+// GENERAL INITIALIZATION
+// ================================================
+
+function distanceBetweenPoints(a, b) {
+    return Math.hypot(
+        a.x - b.x,
+        a.y - b.y
+    );
+}
+
+console.log(
+    "ArmSpan Pro measurement engine initialized."
+);
+</script>
 </body>
 </html>
