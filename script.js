@@ -768,7 +768,6 @@ document.addEventListener("DOMContentLoaded", function () {
     let photoPoseLandmarks = null;
     let photoSegmentationData = null;
     let photoFootSuggestion = null;
-    let photoHeadSuggestion = null;
     let photoFootPointSource = "manual";
 
     // مرجع کالیبراسیون دوربین زنده؛ این مقدار را تغییر نده.
@@ -1638,48 +1637,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
         context.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
 
-        if (photoPoseLandmarks) {
-            drawPose(photoPoseLandmarks, photoCanvas);
-        }
-
         const labels = [
             "۱: پایین مرجع (دستی)",
             "۲: بالای مرجع ۲ متر (دستی)",
-            "۳: بالاترین نقطه سر (هوشمند)",
-            "۴: تماس پشت پاشنه (هوشمند)"
+            "۳: بالاترین نقطه سر (دستی)",
+            "۴: تماس پشت پاشنه (دستی)"
         ];
 
         const colors = ["#ffbd59", "#62c9ff", "#5af0bb", "#ff6b81"];
 
-        const drawSuggestion = (suggestion, label, color) => {
-            if (!suggestion) return;
-            context.beginPath();
-            context.arc(suggestion.x, suggestion.y, Math.max(18, photoCanvas.width / 65), 0, Math.PI * 2);
-            context.strokeStyle = suggestion.quality === "strong" ? color : "#ffbd59";
-            context.lineWidth = Math.max(4, photoCanvas.width / 300);
-            context.setLineDash([8, 6]);
-            context.stroke();
-            context.setLineDash([]);
-            context.beginPath();
-            context.moveTo(suggestion.x - 15, suggestion.y);
-            context.lineTo(suggestion.x + 15, suggestion.y);
-            context.moveTo(suggestion.x, suggestion.y - 15);
-            context.lineTo(suggestion.x, suggestion.y + 15);
-            context.stroke();
-            context.fillStyle = "#ffffff";
-            context.font = `bold ${Math.max(16, photoCanvas.width / 60)}px sans-serif`;
-            context.shadowColor = "rgba(0, 0, 0, 0.9)";
-            context.shadowBlur = 5;
-            context.fillText(label, suggestion.x + 18, suggestion.y - 18);
-            context.shadowBlur = 0;
-        };
-
-        // Show both AI suggestions immediately after photo analysis, before the
-        // user starts calibration, so it is clear which two points are automatic.
-        if (photoCalibrationPoints.length < 4) {
-            drawSuggestion(photoHeadSuggestion, "سر: پیشنهاد هوشمند", "#5af0bb");
-            drawSuggestion(photoFootSuggestion, "پاشنه: پیشنهاد هوشمند", "#ff6b81");
-        }
+        // Manual-only mode: no AI suggestion markers are displayed.
 
         // Draw the two measured segments so the selected geometry is visible.
         const drawSegment = (first, second, color) => {
@@ -1784,13 +1751,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const ankle = photoPoseLandmarks[ankleIndex];
         if (!heel || !ankle) return null;
 
-        const visibility = Math.min(heel.visibility ?? 0.35, ankle.visibility ?? 0.35);
-        // Keep a low-confidence estimate when coordinates exist. This lets the
-        // system suggest the rear heel instead of silently switching to manual
-        // selection; the UI marks it for human review.
-        if (!Number.isFinite(heel.x) || !Number.isFinite(heel.y) ||
-            !Number.isFinite(ankle.x) || !Number.isFinite(ankle.y) ||
-            visibility < 0.12) return null;
+        const visibility = Math.min(heel.visibility ?? 1, ankle.visibility ?? 1);
+        if (visibility < 0.55) return null;
 
         const imageWidth = photoCanvas.width;
         const imageHeight = photoCanvas.height;
@@ -1869,91 +1831,39 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
 
     async function analyzeUploadedPhoto() {
-
-        if (!heightPhotoPreview || !photoSelectedFile) return;
+        if (!heightPhotoPreview || !photoSelectedFile || !photoCanvas) return;
 
         try {
-
-            setPhotoMessage(
-                "در حال بارگذاری مدل تشخیص بدن برای عکس..."
-            );
-
-            const model = await loadPhotoPoseModel();
-
-            if (!heightPhotoPreview.complete) {
-                await new Promise(resolve => {
+            if (!heightPhotoPreview.complete || !heightPhotoPreview.naturalWidth) {
+                await new Promise((resolve, reject) => {
                     heightPhotoPreview.onload = resolve;
+                    heightPhotoPreview.onerror = reject;
                 });
             }
 
             photoCanvas.width = heightPhotoPreview.naturalWidth;
             photoCanvas.height = heightPhotoPreview.naturalHeight;
 
-            const result = model.detect(heightPhotoPreview);
-
-            if (!result.landmarks || result.landmarks.length === 0) {
-
-                photoPoseLandmarks = null;
-
-                drawPhotoCalibrationPoints();
-
-                setPhotoMessage(
-                    "بدن در عکس تشخیص داده نشد. لطفاً عکس واضح‌تری انتخاب کن.",
-                    "error"
-                );
-
-                return;
-            }
-
-            photoPoseLandmarks = result.landmarks[0];
-
+            // Manual-only mode: no MediaPipe model is loaded or executed.
+            photoPoseLandmarks = null;
             photoSegmentationData = null;
-            try {
-                const personMask = result.segmentationMasks && result.segmentationMasks[0];
-                if (personMask && typeof personMask.getAsFloat32Array === "function") {
-                    // Copy once: MediaPipe owns the original mask memory.
-                    const maskValues = personMask.getAsFloat32Array();
-                    if (maskValues && maskValues.length === personMask.width * personMask.height) {
-                        photoSegmentationData = {
-                            width: personMask.width,
-                            height: personMask.height,
-                            values: maskValues.slice()
-                        };
-                    }
-                }
-            } catch (maskError) {
-                console.warn("Photo segmentation mask unavailable; using pose landmarks only.", maskError);
-                photoSegmentationData = null;
-            }
+            photoFootSuggestion = null;
+            photoFootPointSource = "manual";
+            photoCalibrationPoints = [];
+            photoPixelsPerCm = null;
+            photoCalibrationMode = false;
 
-            photoHeadSuggestion = detectPhotoHeadTop();
-            photoFootSuggestion = suggestPhotoFootContact();
-            photoFootPointSource = "ai-auto";
-
-            if (photoCalibrationButton) {
-                photoCalibrationButton.disabled = false;
-            }
-
+            if (photoCalibrationButton) photoCalibrationButton.disabled = false;
             updatePhotoPointControls();
             drawPhotoCalibrationPoints();
 
             setPhotoMessage(
-                "بدن تشخیص داده شد. برای اندازه‌گیری، فقط پایین و بالای خط مرجع ۲۰۰ سانتی‌متری را دستی مشخص کن؛ سر و پشت پاشنه را سیستم پیدا می‌کند.",
+                "عکس آماده است. دکمه شروع را بزن و هر چهار نقطه را خودت به‌ترتیب روی تصویر انتخاب کن؛ هیچ نقطه‌ای به‌صورت خودکار تشخیص داده نمی‌شود.",
                 "success"
             );
-
-            if (photoPixelsPerCm) {
-                showPhotoHeightEstimate();
-            }
-
         } catch (error) {
-
-            console.error("Photo analysis error:", error);
-
-            setPhotoMessage(
-                "تحلیل عکس ناموفق بود: " + error.message,
-                "error"
-            );
+            console.error("Photo preparation error:", error);
+            setPhotoMessage("باز کردن عکس ناموفق بود. لطفاً یک تصویر دیگر انتخاب کن.", "error");
         }
     }
 
@@ -2115,7 +2025,6 @@ document.addEventListener("DOMContentLoaded", function () {
             photoPixelsPerCm = null;
             photoPoseLandmarks = null;
             photoSegmentationData = null;
-            photoHeadSuggestion = null;
             photoFootSuggestion = null;
             photoFootPointSource = "manual";
             updatePhotoPointControls();
@@ -2176,25 +2085,18 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
 
     if (photoCalibrationButton) photoCalibrationButton.addEventListener("click", function () {
-        if (!photoSelectedFile || !photoPoseLandmarks) {
-            setPhotoMessage("ابتدا یک عکس انتخاب کن و منتظر تشخیص بدن بمان.", "error");
+        if (!photoSelectedFile || !photoCanvas || !photoCanvas.width || !photoCanvas.height) {
+            setPhotoMessage("ابتدا یک عکس انتخاب کن و منتظر آماده شدن تصویر بمان.", "error");
             return;
         }
 
         photoCalibrationMode = true;
         photoCalibrationPoints = [];
         photoPixelsPerCm = null;
-        photoFootPointSource = "ai-auto";
+        photoFootSuggestion = null;
+        photoFootPointSource = "manual";
         updatePhotoPointControls();
-        drawPhotoCalibrationPoints();
-        const autoStatus = photoHeadSuggestion && photoFootSuggestion
-            ? "سر و پشت پاشنه توسط هوش مصنوعی پیشنهاد شده‌اند. "
-            : photoHeadSuggestion
-                ? "سر به‌صورت خودکار پیشنهاد شده؛ محل پاشنه در صورت نیاز بازبینی می‌شود. "
-                : photoFootSuggestion
-                    ? "پاشنه به‌صورت خودکار پیشنهاد شده؛ محل سر در صورت نیاز بازبینی می‌شود. "
-                    : "تشخیص خودکار نقاط بدن کامل نیست و در صورت نیاز از انتخاب دستی کمک می‌گیریم. ";
-        setPhotoMessage(autoStatus + "نقطه اول: پایین خط مرجع ۲۰۰ سانتی‌متری را روی زمین مشخص کن.");
+        setPhotoMessage("نقطه اول: پایین خط مرجع ۲۰۰ سانتی‌متری را روی زمین مشخص کن.");
         drawPhotoCalibrationPoints();
     });
 
@@ -2204,7 +2106,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 if (photoCanvas) {
     photoCanvas.addEventListener("click", function (event) {
-        if (!photoCalibrationMode) return;
+        if (!photoCalibrationMode || photoCalibrationPoints.length >= 4) return;
 
         const rect = photoCanvas.getBoundingClientRect();
         const scaleX = photoCanvas.width / rect.width;
@@ -2213,101 +2115,40 @@ if (photoCanvas) {
         const y = (event.clientY - rect.top) * scaleY;
         if (x < 0 || y < 0 || x > photoCanvas.width || y > photoCanvas.height) return;
 
-        // The user manually selects only the two reference endpoints first.
-        if (photoCalibrationPoints.length < 2) {
-            photoCalibrationPoints.push({ x, y, source: "manual", quality: "manual" });
+        photoCalibrationPoints.push({ x, y, source: "manual", quality: "manual" });
+        const pointCount = photoCalibrationPoints.length;
 
-            if (photoCalibrationPoints.length === 1) {
-                setPhotoMessage("نقطه اول ثبت شد. حالا بالای خط مرجع دقیقاً ۲۰۰ سانتی‌متری را مشخص کن.");
-            } else {
-                const floorPoint = photoCalibrationPoints[0];
-                const markPoint = photoCalibrationPoints[1];
-                const referenceDistance = Math.hypot(markPoint.x - floorPoint.x, markPoint.y - floorPoint.y);
-                const verticalDistance = Math.abs(markPoint.y - floorPoint.y);
-                const horizontalDistance = Math.abs(markPoint.x - floorPoint.x);
+        if (pointCount === 1) {
+            setPhotoMessage("نقطه اول ثبت شد. حالا بالای خط مرجع دقیقاً ۲۰۰ سانتی‌متری را انتخاب کن.");
+        } else if (pointCount === 2) {
+            const floorPoint = photoCalibrationPoints[0];
+            const markPoint = photoCalibrationPoints[1];
+            const referenceDistance = Math.hypot(markPoint.x - floorPoint.x, markPoint.y - floorPoint.y);
+            const verticalDistance = Math.abs(markPoint.y - floorPoint.y);
+            const horizontalDistance = Math.abs(markPoint.x - floorPoint.x);
 
-                if (referenceDistance < 20 || verticalDistance < referenceDistance * 0.85 || horizontalDistance > referenceDistance * 0.35) {
-                    photoCalibrationPoints = [];
-                    photoPixelsPerCm = null;
-                    setPhotoMessage("دو نقطه مرجع باید تقریباً روی یک خط عمودی و با فاصله کافی باشند. دوباره انتخاب کن.", "error");
-                    updatePhotoPointControls();
-                    drawPhotoCalibrationPoints();
-                    return;
-                }
-
-                photoPixelsPerCm = referenceDistance / PHOTO_HEIGHT_REFERENCE_CM;
-                photoHeadSuggestion = photoHeadSuggestion || detectPhotoHeadTop();
-                photoFootSuggestion = photoFootSuggestion || suggestPhotoFootContact();
-
-                // Keep the fixed order: reference bottom, reference top, head, heel.
-                if (photoHeadSuggestion) {
-                    photoCalibrationPoints.push({
-                        x: photoHeadSuggestion.x,
-                        y: photoHeadSuggestion.y,
-                        source: photoHeadSuggestion.source,
-                        quality: photoHeadSuggestion.quality
-                    });
-                }
-
-                if (photoHeadSuggestion && photoFootSuggestion) {
-                    photoCalibrationPoints.push({
-                        x: photoFootSuggestion.x,
-                        y: photoFootSuggestion.y,
-                        source: photoFootSuggestion.source,
-                        quality: photoFootSuggestion.quality
-                    });
-                    photoFootPointSource = "ai-auto";
-                    photoCalibrationMode = false;
-                    showPhotoHeightEstimate();
-                    const reviewNeeded = photoHeadSuggestion.quality !== "strong" || photoFootSuggestion.quality !== "strong";
-                    setPhotoMessage(
-                        "دو نقطه مرجع دستی ثبت شد؛ سر و پشت پاشنه به‌صورت خودکار پیشنهاد شدند." +
-                        (reviewNeeded ? " یکی از پیشنهادها نیازمند بازبینی است؛ محل نشانگرها را بررسی کن." : " کیفیت هر دو پیشنهاد مناسب است.") +
-                        " برای دقت بهتر، بدن و مرجع باید تقریباً هم‌صفحه باشند.",
-                        reviewNeeded ? "warning" : "success"
-                    );
-                } else if (!photoHeadSuggestion) {
-                    photoCalibrationMode = true;
-                    setPhotoMessage(
-                        photoFootSuggestion
-                            ? "پاشنه به‌صورت خودکار پیشنهاد شده است. حالا فقط بالاترین نقطه سر را دستی مشخص کن."
-                            : "تشخیص خودکار کامل نبود. حالا فقط بالاترین نقطه سر را دستی مشخص کن؛ سپس پاشنه را بررسی می‌کنیم.",
-                        "warning"
-                    );
-                } else {
-                    photoCalibrationMode = true;
-                    setPhotoMessage("سر به‌صورت خودکار پیشنهاد شده است. حالا فقط محل تماس پشت پاشنه با زمین را مشخص کن.", "warning");
-                }
+            if (referenceDistance < 20 || verticalDistance < referenceDistance * 0.85 ||
+                horizontalDistance > referenceDistance * 0.35) {
+                photoCalibrationPoints = [];
+                setPhotoMessage("دو نقطه مرجع باید تقریباً روی یک خط عمودی و با فاصله کافی باشند. دوباره از نقطه اول شروع کن.", "error");
+                updatePhotoPointControls();
+                drawPhotoCalibrationPoints();
+                return;
             }
-        } else if (photoCalibrationPoints.length === 2) {
-            // Head was not detected: this click supplies the head.
-            photoCalibrationPoints.push({ x, y, source: "manual", quality: "manual" });
-            if (photoFootSuggestion) {
-                photoCalibrationPoints.push({
-                    x: photoFootSuggestion.x,
-                    y: photoFootSuggestion.y,
-                    source: photoFootSuggestion.source,
-                    quality: photoFootSuggestion.quality
-                });
-                photoFootPointSource = "ai-auto";
-                photoCalibrationMode = false;
-                showPhotoHeightEstimate();
-                setPhotoMessage("سر دستی ثبت شد و پشت پاشنه به‌صورت خودکار پیشنهاد شد؛ نشانگر پاشنه را بررسی کن.", "warning");
-            } else {
-                photoFootPointSource = "manual";
-                setPhotoMessage("نقطه سر ثبت شد. حالا فقط محل تماس پشت پاشنه با زمین را انتخاب کن.");
-            }
-        } else if (photoCalibrationPoints.length === 3) {
-            // Head is already present; the only missing point is the rear heel.
-            photoCalibrationPoints.push({ x, y, source: "manual", quality: "manual" });
-            photoFootPointSource = "manual";
-            photoCalibrationMode = false;
+
+            photoPixelsPerCm = referenceDistance / PHOTO_HEIGHT_REFERENCE_CM;
+            setPhotoMessage("دو نقطه مرجع ثبت شد. حالا بالاترین نقطه سر را خودت انتخاب کن.");
+        } else if (pointCount === 3) {
+            setPhotoMessage("نقطه سر ثبت شد. حالا محل تماس پشت پاشنه با زمین را خودت انتخاب کن؛ نه مچ پا و نه نوک انگشتان.");
+        } else if (pointCount === 4) {
             if (photoCalibrationPoints[3].y <= photoCalibrationPoints[2].y) {
                 photoCalibrationPoints.pop();
-                photoCalibrationMode = true;
-                setPhotoMessage("نقطه پا باید پایین‌تر از نقطه سر باشد. محل تماس پشت پاشنه را دوباره انتخاب کن.", "error");
+                setPhotoMessage("نقطه پاشنه باید پایین‌تر از نقطه سر باشد. محل تماس پشت پاشنه را دوباره انتخاب کن.", "error");
             } else {
+                photoCalibrationMode = false;
+                photoFootPointSource = "manual";
                 showPhotoHeightEstimate();
+                setPhotoMessage("هر چهار نقطه با انتخاب دستی ثبت شدند.", "success");
             }
         }
 
@@ -2324,6 +2165,7 @@ if (photoCanvas) {
             photoPixelsPerCm = null;
             photoCalibrationMode = true;
             photoFootPointSource = "manual";
+            photoFootSuggestion = null;
 
             updatePhotoPointControls();
             drawPhotoCalibrationPoints();
@@ -2331,7 +2173,7 @@ if (photoCanvas) {
             const nextStep = [
                 "نقطه اول: پایین خط مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
                 "نقطه دوم: بالای خط مرجع ۲۰۰ سانتی‌متری را انتخاب کن.",
-                "تشخیص خودکار سر/پاشنه انجام نشد یا بازگشت داده شد؛ نقطه بالای سر را انتخاب کن.",
+                "نقطه سوم: بالاترین نقطه سر را خودت انتخاب کن.",
                 "حالا محل تماس پشت پاشنه با زمین را انتخاب کن؛ نه مچ پا و نه نوک انگشتان."
             ];
 
@@ -2341,19 +2183,18 @@ if (photoCanvas) {
 
     if (resetPhotoPointsButton) {
         resetPhotoPointsButton.addEventListener("click", function () {
-            if (!photoSelectedFile || !photoPoseLandmarks) return;
+            if (!photoSelectedFile || !photoCanvas) return;
 
             photoCalibrationPoints = [];
             photoPixelsPerCm = null;
             photoCalibrationMode = true;
-            photoHeadSuggestion = detectPhotoHeadTop();
-            photoFootSuggestion = suggestPhotoFootContact();
-            photoFootPointSource = "ai-auto";
+            photoFootSuggestion = null;
+            photoFootPointSource = "manual";
 
             updatePhotoPointControls();
             drawPhotoCalibrationPoints();
             setPhotoMessage(
-                "انتخاب نقاط از ابتدا آغاز شد. فقط پایین خط مرجع ۲۰۰ سانتی‌متری را انتخاب کن؛ نقطه بالای مرجع را بعدش مشخص کن."
+                "انتخاب نقاط از ابتدا آغاز شد. هر چهار نقطه را خودت به‌ترتیب انتخاب کن؛ هیچ تشخیص خودکاری انجام نمی‌شود."
             );
         });
     }
@@ -2375,7 +2216,6 @@ if (photoCanvas) {
         photoCalibrationPoints = [];
         photoPixelsPerCm = null;
         photoSegmentationData = null;
-        photoHeadSuggestion = null;
         photoFootSuggestion = null;
         photoFootPointSource = "manual";
         updatePhotoPointControls();
