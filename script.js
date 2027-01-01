@@ -852,7 +852,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const modelOptions = {
                 baseOptions: {
                     modelAssetPath:
-                        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+                        "https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite/resolve/105f65fd3484e46a25fe517a3722932d4392083c/pose_landmarker_lite.task",
                     delegate: "GPU"
                 },
 
@@ -925,7 +925,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const modelOptions = {
                 baseOptions: {
                     modelAssetPath:
-                        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+                        "https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite/resolve/105f65fd3484e46a25fe517a3722932d4392083c/pose_landmarker_lite.task",
                     delegate: "GPU"
                 },
 
