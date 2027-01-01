@@ -2147,8 +2147,9 @@ if (photoCanvas) {
             } else {
                 photoCalibrationMode = false;
                 photoFootPointSource = "manual";
+                // showPhotoHeightEstimate writes the final height and quality
+                // into the photo status area. Do not overwrite it afterwards.
                 showPhotoHeightEstimate();
-                setPhotoMessage("هر چهار نقطه با انتخاب دستی ثبت شدند.", "success");
             }
         }
 
