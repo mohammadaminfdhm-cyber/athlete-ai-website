@@ -5410,3 +5410,58 @@ body.light-theme .research-card h3,body.light-theme .research-steps b{color:#152
 .armspan-page .armspan-app .result-number small { font-size:17px; color:var(--muted); }
 .armspan-page .armspan-app .status-pill { color:var(--cyan); }
 @media(max-width:650px){.armspan-page .armspan-app .model-status,.armspan-page .armspan-app .measurement-details{grid-template-columns:1fr}.armspan-page .armspan-app .panel{padding:16px}}
+
+
+/* ================================================
+   ArmSpan Pro — premium redesign
+================================================ */
+.armspan-page { padding-bottom: 64px; }
+.armspan-hero { position:relative; overflow:hidden; margin:18px 0 28px; padding:clamp(28px,5vw,54px); border:1px solid rgba(103,210,225,.22); border-radius:28px; background:radial-gradient(circle at 85% 10%,rgba(55,194,205,.20),transparent 32%),linear-gradient(125deg,#101c30,#132b3c 58%,#123746); box-shadow:0 24px 65px rgba(0,0,0,.22); }
+.armspan-hero:after { content:"AI"; position:absolute; left:5%; bottom:-70px; font-size:clamp(130px,22vw,250px); font-weight:900; line-height:1; color:rgba(255,255,255,.025); pointer-events:none; }
+.armspan-kicker { color:#65d7dc; font-size:11px; font-weight:800; letter-spacing:2.2px; }
+.armspan-hero h2 { margin:12px 0 10px; font-size:clamp(25px,4vw,39px); color:#f4fbff; }
+.armspan-hero p { max-width:760px; color:#b7cad7; font-size:14px; }
+.armspan-hero-tags { display:flex; flex-wrap:wrap; gap:9px; margin-top:22px; }
+.armspan-hero-tags span { border:1px solid rgba(110,220,225,.22); border-radius:99px; padding:6px 11px; color:#a8e8e7; background:rgba(255,255,255,.035); font-size:9px; letter-spacing:1px; }
+.armspan-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(290px,.8fr); gap:18px; align-items:start; }
+.armspan-side { display:grid; gap:18px; }
+.armspan-card { min-width:0; padding:clamp(18px,3vw,26px); border:1px solid rgba(128,170,190,.16); border-radius:22px; background:linear-gradient(145deg,rgba(20,37,55,.97),rgba(13,27,42,.98)); box-shadow:0 14px 38px rgba(0,0,0,.16); }
+.armspan-card-head { display:flex; align-items:center; gap:13px; margin-bottom:22px; }
+.armspan-step { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border-radius:14px; color:#09202b; font-size:13px; font-weight:900; background:linear-gradient(135deg,#73e1dc,#48b6d0); box-shadow:0 8px 22px rgba(65,190,200,.16); }
+.armspan-card-head h3,.armspan-result-top h3 { margin:0 0 3px; color:#eff8fc; font-size:18px; }
+.armspan-card-head p,.armspan-result-top p { margin:0; color:#9fb4c4; font-size:12px; }
+.armspan-dropzone { display:flex; min-height:235px; flex-direction:column; align-items:center; justify-content:center; gap:10px; border:1.5px dashed rgba(101,215,220,.42); border-radius:18px; background:linear-gradient(145deg,rgba(49,136,151,.11),rgba(37,69,94,.12)); cursor:pointer; text-align:center; transition:.2s ease; }
+.armspan-dropzone:hover { border-color:#70e2df; background:rgba(60,170,180,.12); transform:translateY(-2px); }
+.armspan-upload-symbol { display:grid; place-items:center; width:58px; height:58px; border-radius:18px; color:#09232c; background:linear-gradient(135deg,#80e6db,#48b9d0); font-size:32px; font-weight:300; }
+.armspan-dropzone strong { color:#eaf7fb; font-size:15px; }
+.armspan-dropzone span:last-child { color:#8ea9b8; font-size:11px; }
+.armspan-status { min-height:23px; margin-top:12px; color:#9db8c7; font-size:11px; }
+.armspan-field-label { display:block; margin-bottom:8px; color:#c8dce5; font-size:12px; }
+.armspan-height-row { display:flex; gap:8px; }
+.armspan-height-row input { width:100%; min-width:0; border:1px solid #30495d; border-radius:12px; padding:11px 13px; color:#effaff; background:#0b1a2a; outline:none; }
+.armspan-height-row input:focus { border-color:#65d7dc; box-shadow:0 0 0 3px rgba(101,215,220,.1); }
+.armspan-height-row .button { white-space:nowrap; }
+.armspan-mini-note { margin:10px 0 0; color:#819aaa; font-size:10px; }
+.armspan-model-row { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid rgba(140,180,200,.1); color:#a9bdc9; font-size:11px; }
+.armspan-model-row b { color:#d9f0f2; font-weight:600; }
+.armspan-analyze { width:100%; margin-top:17px; display:flex; justify-content:center; gap:12px; }
+.armspan-result-card { margin-top:18px; }
+.armspan-result-top { display:flex; justify-content:space-between; align-items:center; gap:20px; }
+.armspan-result-value { display:flex; align-items:baseline; gap:7px; padding:10px 18px; border:1px solid rgba(102,219,220,.25); border-radius:17px; background:rgba(58,177,183,.09); }
+.armspan-result-value strong { color:#75e1dc; font-size:clamp(32px,5vw,48px); line-height:1; font-variant-numeric:tabular-nums; }
+.armspan-result-value span { color:#a5c6cf; font-size:13px; }
+.armspan-result-status { margin:18px 0; color:#b7ccd5; font-size:12px; }
+.armspan-metrics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; }
+.armspan-metrics div { padding:13px 11px; border:1px solid rgba(130,170,190,.12); border-radius:13px; background:rgba(255,255,255,.025); }
+.armspan-metrics span,.armspan-metrics b { display:block; }
+.armspan-metrics span { color:#8fa9b8; font-size:10px; }
+.armspan-metrics b { margin-top:5px; color:#e0f1f4; font-size:11px; }
+.armspan-disclaimer { margin-top:17px; padding:13px 15px; border-right:3px solid #e6b86b; border-radius:10px; color:#b9cbd3; background:rgba(230,184,107,.07); font-size:11px; }
+.armspan-disclaimer strong { color:#f0d19a; }
+.armspan-page .button-primary { border:0; border-radius:12px; color:#08232b; background:linear-gradient(120deg,#78e2d8,#51bdd2); font-weight:800; }
+.armspan-page .button-primary:disabled { opacity:.45; cursor:not-allowed; }
+.armspan-page .button-secondary { border-radius:11px; }
+.armspan-page .canvas-wrapper { overflow:hidden; border-radius:15px; background:#07131e; }
+.armspan-page #analysisCanvas { display:block; width:100%; height:auto; }
+@media(max-width:850px) { .armspan-layout { grid-template-columns:1fr; } .armspan-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { .armspan-result-top { align-items:flex-start; flex-direction:column; } .armspan-metrics { grid-template-columns:1fr 1fr; } .armspan-dropzone { min-height:190px; } }
